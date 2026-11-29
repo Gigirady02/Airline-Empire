@@ -18,6 +18,12 @@ html{height:100%;}body{min-height:100dvh;overscroll-behavior-y:contain}.app{min-
 
 .map-card{padding:12px}.map-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:8px 2px 10px;color:#b8cce0;font-size:10px}.map-key{display:inline-flex;align-items:center;gap:6px}.map-key i{display:inline-block;width:12px;height:7px;border-radius:3px}.key-land{background:#527c79}.key-route{height:2px!important;background:#50d5ed}.key-airport{width:7px!important;height:7px!important;border-radius:50%!important;background:#f4bd63}.key-base{width:9px!important;height:9px!important;border-radius:50%!important;background:#61e0b0;box-shadow:0 0 0 3px #61e0b044}.map-zoom{display:flex;align-items:center;gap:7px;margin-left:auto;color:#a9bfd5}.map-zoom input{width:105px;accent-color:#51c7df}.map-frame{position:relative;overflow:hidden;border:1px solid #31516c;border-radius:13px;background:#0a1c2d;box-shadow:inset 0 0 35px #06111f}.map-frame svg{display:block;width:100%;height:auto;min-height:240px}.airport-node{cursor:pointer;pointer-events:all}.airport-node circle:first-child{transition:r .15s,fill .15s}.airport-node:hover circle:first-child{r:8;fill:#fff}.airport-node:focus{outline:none}.airport-node text{pointer-events:none}.graticule{stroke:#3b627b;stroke-width:1;stroke-dasharray:3 7;opacity:.38}.land{fill:url(#landV07);stroke:#8bb2a0;stroke-width:1.6;stroke-linejoin:round;filter:drop-shadow(0 5px 5px #020b13aa)}.borders path{fill:none;stroke:#9bb6a0;stroke-width:1;stroke-dasharray:2 3;opacity:.32}.route-line{fill:none;stroke:#4dd7ef;stroke-width:2.7;stroke-linecap:round;opacity:.82}.route-glow{stroke:#4dd7ef;stroke-width:7;opacity:.12}.airport-node circle:first-child{fill:#f4bd63;stroke:#fff0c8;stroke-width:1.5}.airport-node .node-ring{fill:none;stroke:#f4bd63;stroke-width:1;opacity:.45}.airport-node text{font-size:12px;font-weight:800;fill:#eff8ff;paint-order:stroke;stroke:#092033;stroke-width:3px;stroke-linejoin:round}.base-node circle:first-child{fill:#63e2b2;stroke:#e2fff4}.base-node .node-ring{stroke:#63e2b2;opacity:.8}.map-ocean-label{font-size:13px;letter-spacing:4px;fill:#6790aa;opacity:.45;font-weight:700}.map-scale{position:absolute;right:9px;bottom:8px;padding:4px 7px;border-radius:5px;background:#071827b8;color:#8daac2;font-size:8px;letter-spacing:1.2px}.map-note{margin:8px 2px 0;font-size:10px}
 .v101-chart{margin-top:12px;overflow:hidden}.v101-chart svg{max-width:100%}.map-toolbar .btn{padding:6px 9px;font-size:10px}@media(max-width:700px){.v101-chart{padding:10px}.v101-chart .sectionhead h2{font-size:13px}}
+
+/* v0.10.2 usability */
+.tabs{overflow-x:auto;justify-content:flex-start;scrollbar-width:thin}
+.tab{flex:0 0 auto;min-width:58px;padding:2px 5px}
+#worldRouteMap{touch-action:none;user-select:none;-webkit-user-select:none}
+.map-frame{overflow:hidden}
 </style></head>
 <body><div id="app" class="app"></div><div id="toast" class="toast"></div><div id="modalback" class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal"></div></div>
 <script>
@@ -595,7 +601,7 @@ const moreV09=more;more=function(v){moreV09(v);let info=v.querySelector('.sectio
 if(state?.setup)render();
 
 
-/* AIRLINE EMPIRE v0.10.1 — lifecycle finance, delivery backlogs, peak pricing,
+/* AIRLINE EMPIRE v0.10.2 — lifecycle finance, delivery backlogs, peak pricing,
    connection recovery, schedule distribution and corrected engine catalogue. */
 const ENGINE_OPTIONS_V10={
  ATR72:[['PW127XT-M',1,.98,1]],E175:[['GE CF34-8E',1,1,1]],E190:[['PW1900G',.96,.97,1.02]],A220:[['PW1500G',.94,.96,1.04]],
@@ -673,7 +679,7 @@ const orderDeskV10=orderDesk;orderDesk=function(){orderDeskV10();let modal=docum
 
 
 
-/* AIRLINE EMPIRE v0.10.1.1 — financial history, management analytics and map refinements */
+/* AIRLINE EMPIRE v0.10.2.1 — financial history, management analytics and map refinements */
 function v101Init(){
  if(!state)return;
  state.financialHistory=Array.isArray(state.financialHistory)?state.financialHistory:[];
@@ -750,7 +756,189 @@ const planningV101=planning;planning=function(v){planningV101(v);let h=state.fin
 // Improve map presentation and usability: preserve offline embedded coastlines, use consistent
 // geographic graticules and add a clear reset control; the airport/land layers share the same lon/lat frame.
 const routeMapMarkupV101=routeMapMarkup;
-routeMapMarkup=function(){let html=routeMapMarkupV101();html=html.replace('<label class="map-zoom">Zoom', '<button class="btn" type="button" onclick="setRouteMapZoom(1)">Reset map</button><label class="map-zoom">Zoom');html=html.replace('GENERALIZED EQUIRECTANGULAR · NOT FOR NAVIGATION','GEOGRAPHIC EQUIRECTANGULAR VIEW · OFFLINE BASEMAP · NOT FOR NAVIGATION');html=html.replace('Airport positions use their latitude and longitude on a consistent projection. Coastlines are generalized for game display.','Airports and route overlays are plotted from stored longitude/latitude coordinates on one shared equirectangular frame. Coastlines are embedded offline and generalized for gameplay, not navigation.');return html};
+routeMapMarkup=function(){let html=routeMapMarkupV101();html=html.replace('<label class="map-zoom">Zoom', '<button class="btn" type="button" onclick="ae102ResetMap()">Reset map</button><label class="map-zoom">Zoom');html=html.replace('GENERALIZED EQUIRECTANGULAR · NOT FOR NAVIGATION','GEOGRAPHIC EQUIRECTANGULAR VIEW · OFFLINE BASEMAP · NOT FOR NAVIGATION');html=html.replace('Airport positions use their latitude and longitude on a consistent projection. Coastlines are generalized for game display.','Airports and route overlays are plotted from stored longitude/latitude coordinates on one shared equirectangular frame. Coastlines are embedded offline and generalized for gameplay, not navigation.');return html};
 if(state?.setup){v101Init();state.version=10.1;save();}
+
+
+/* AIRLINE EMPIRE v0.10.2 */
+let ae102MapScale=1, ae102MapX=0, ae102MapY=0, ae102Drag=null;
+function ae102CountryPrefix(){
+ const c=(airport(state.base)?.country||'').toLowerCase();
+ if(c.includes('united states')||c.includes('usa'))return 'N';
+ if(c.includes('united kingdom'))return 'G-';
+ if(c.includes('ireland'))return 'EI-';
+ if(c.includes('italy'))return 'I-';
+ if(c.includes('france'))return 'F-';
+ if(c.includes('germany'))return 'D-';
+ if(c.includes('spain'))return 'EC-';
+ if(c.includes('morocco'))return 'CN-';
+ if(c.includes('netherlands'))return 'PH-';
+ if(c.includes('switzerland'))return 'HB-';
+ if(c.includes('portugal'))return 'CS-';
+ if(c.includes('canada'))return 'C-';
+ if(c.includes('australia'))return 'VH-';
+ if(c.includes('japan'))return 'JA';
+ if(c.includes('united arab emirates'))return 'A6-';
+ return '9H-';
+}
+function ae102Registration(a,index=0){
+ if(!a)return '';
+ if(a.registration)return a.registration;
+ const p=ae102CountryPrefix(), raw=(index+1)*137+Number((String(a.id||'').match(/\d+/)||[1])[0])*19;
+ const letters=n=>{let out='';for(let i=0;i<4;i++){out=String.fromCharCode(65+(n%26))+out;n=Math.floor(n/26)}return out};
+ a.registration=p==='N'?'N'+String(1000+(raw%8000)):p+letters(raw%456976);
+ return a.registration;
+}
+function ae102AssignRegistrations(){
+ if(!state?.aircraft)return;
+ state.aircraft.forEach((a,i)=>ae102Registration(a,i));
+}
+const ae102AcquireAircraft=acquireAircraft;
+acquireAircraft=function(){
+ ae102AcquireAircraft();
+ ae102AssignRegistrations();
+ save();render();
+};
+const ae102AdvanceDay=advanceDay;
+advanceDay=function(){
+ if(!state?.setup)return;
+ const oldMonth=state.month,oldYear=state.year,oldDay=state.day;
+ ae102AdvanceDay();
+ ae102AssignRegistrations();
+ ae102EnsureNews();
+ if(state.month!==oldMonth||state.year!==oldYear){
+   ae102MonthlyReport(oldYear,oldMonth,oldDay);
+ }
+ save();
+};
+function ae102EnsureNews(){
+ state.news=Array.isArray(state.news)?state.news:[];
+ const last=state.news[0]?.date;
+ const date=`${state.year}-${String(state.month).padStart(2,'0')}-${String(state.day).padStart(2,'0')}`;
+ if(last===date)return;
+ const h=state.financialHistory||[],r=h[h.length-1],items=[];
+ if(r){
+  if(r.operatingProfit>=0)items.push({category:'MARKETS',headline:`${state.company} posts a positive operating day`,body:`Recorded operating profit reached ${money(r.operatingProfit)} on ${num(r.pax)} passengers and ${num(r.flights)} operated sectors.`,tone:'good'});
+  else items.push({category:'FINANCIAL',headline:`Cost pressure weighs on ${state.company}`,body:`The latest recorded operating result was ${money(r.operatingProfit)}. Management may need to review fares, capacity and operating costs.`,tone:'warning'});
+  if(r.pax>0)items.push({category:'TRAFFIC',headline:`Passenger activity at ${state.base}`,body:`The airline carried ${num(r.pax)} passengers in the latest recorded day.`,tone:'info'});
+ }
+ if((state.aircraft||[]).some(a=>a.condition<55))items.push({category:'FLEET',headline:'Technical condition under scrutiny',body:'One or more aircraft have low condition indicators. Review maintenance plans before further utilisation.',tone:'warning'});
+ if((state.routes||[]).some(x=>x.slotStatus==='Denied'))items.push({category:'AIRPORTS',headline:'Airport slot constraints reported',body:'At least one route has a denied departure slot request. Re-time services or coordinate capacity.',tone:'warning'});
+ if(!items.length)items.push({category:'INDUSTRY',headline:'Airline industry briefing',body:'Passenger demand, operating costs and airport capacity continue to shape network performance.',tone:'info'});
+ items.forEach(x=>state.news.unshift({date, ...x}));
+ state.news=state.news.slice(0,120);
+}
+function ae102NewsPage(v){
+ ae102EnsureNews();
+ const rows=state.news.map(n=>`<article class="card" style="margin-bottom:10px;border-left:3px solid ${n.tone==='good'?'#45c99a':n.tone==='warning'?'#e4ad55':'#54c9e8'}"><div class="row"><span class="eyebrow">${esc(n.category||'NEWS')}</span><small>${esc(n.date||'')}</small></div><strong style="display:block;margin:7px 0">${esc(n.headline)}</strong><p class="sub" style="margin:0">${esc(n.body)}</p></article>`).join('');
+ v.innerHTML=head('AIRLINE INDUSTRY BRIEFING','Newsroom','Daily operational and financial headlines generated from your airline’s simulation.')+`<div class="grid">${metric('Latest headlines',state.news.length,'Saved news items')}${metric('Current date',fmtDate(),'Simulation calendar')}</div><div class="section">${rows||'<div class="empty">No news yet. Advance the simulation to receive the first briefing.</div>'}</div>`;
+}
+function ae102EconomyPage(v){
+ v101Init();
+ const h=state.financialHistory||[], recent=h.slice(-30),sum=k=>recent.reduce((n,x)=>n+(x[k]||0),0);
+ const rev=sum('revenue'),op=sum('operatingCost'),dep=sum('depreciation'),other=sum('overhaul')+sum('slot')+sum('recovery');
+ const assets=state.aircraft.reduce((n,a)=>n+(a.bookValue||v10BookValue(a)||0),0);
+ const cash=state.cash||0,debt=state.debt||0,worth=cash-debt+assets;
+ const expense=[['Fuel',sum('fuelExpense')],['Maintenance',sum('maintenanceExpense')],['Airport charges',sum('airportExpense')],['Other operations',Math.max(0,op-sum('fuelExpense')-sum('maintenanceExpense')-sum('airportExpense'))],['Overhauls & slot / recovery',other],['Depreciation (non-cash)',dep]];
+ const hist=recent.map(x=>x.operatingProfit||0);
+ v.innerHTML=head('CORPORATE ECONOMY','Economy','A dedicated financial control room: cash flow, profitability, assets, liabilities and operating cost structure.')+
+ `<div class="grid">${metric('Cash balance',money(cash),'Available liquidity')}${metric('Outstanding debt',money(debt),'Borrowings')}${metric('Fleet book value',money(assets),'Estimated aircraft assets')}${metric('Estimated net worth',money(worth),'Cash + fleet assets − debt')}</div>
+ <div class="section card"><div class="sectionhead"><h2>Profit & loss · last 30 recorded days</h2><span>USD</span></div>${v101LineChart('Revenue, operating cost & operating result',[{name:'Revenue',values:recent.map(x=>x.revenue||0)},{name:'Operating cost',values:recent.map(x=>x.operatingCost||0)},{name:'Operating result',values:hist}],{note:'Daily results from the simulation ledger',min:Math.min(0,...recent.map(x=>Math.min(x.operatingProfit||0,x.revenue||0,x.operatingCost||0)))})}</div>
+ <div class="section card"><div class="sectionhead"><h2>Cash & debt trend</h2><span>Daily closing balance</span></div>${v101LineChart('Liquidity and borrowings',[{name:'Cash',values:recent.map(x=>x.cash||0)},{name:'Debt',values:recent.map(x=>x.debt||0)}],{note:'Historical balances',min:Math.min(0,...recent.map(x=>Math.min(x.cash||0,x.debt||0)))})}</div>
+ <div class="section card"><div class="sectionhead"><h2>Expense structure</h2><span>Last 30 days</span></div>${v101Bars('Financial cost breakdown',expense.map(x=>({label:x[0],value:x[1]})),{note:'Depreciation is non-cash; all other categories are simulated expense records'})}</div>
+ <div class="section card"><div class="sectionhead"><h2>Balance sheet snapshot</h2><span>Estimated values</span></div><div class="row"><span>Cash and equivalents</span><b>${money(cash)}</b></div><div class="row"><span>Aircraft assets</span><b>${money(assets)}</b></div><div class="row"><span>Total estimated assets</span><b>${money(cash+assets)}</b></div><div class="row"><span>Debt / liabilities</span><b>${money(debt)}</b></div><div class="row"><strong>Estimated net worth</strong><strong>${money(worth)}</strong></div><p class="notice">This is a management-game estimate, not audited accounting. Historical charts begin with recorded days after v0.10.1.</p></div>
+ <div class="section card"><div class="sectionhead"><h2>Financial controls</h2><span>Management actions</span></div><div class="actions"><button class="btn" onclick="v10FinanceDesk()">Fleet asset & overhaul register</button><button class="btn" onclick="v10RecoveryDesk()">Passenger recovery costs</button><button class="btn" onclick="ae102ExportFinance()">Export ledger CSV</button></div></div>`;
+}
+function ae102ExportFinance(){
+ const rows=state.financialHistory||[];
+ const cols=['date','revenue','operatingCost','operatingProfit','cash','cashDelta','debt','pax','flights','fuelExpense','maintenanceExpense','airportExpense','overhaul','slot','recovery','depreciation','netWorth'];
+ const csv=[cols.join(','),...rows.map(r=>cols.map(k=>JSON.stringify(r[k]??'')).join(','))].join('\n');
+ const blob=new Blob([csv],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='airline-empire-financial-ledger.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function ae102MonthlyReport(year,month,lastDay){
+ const prefix=`${year}-${String(month).padStart(2,'0')}-`,rows=(state.financialHistory||[]).filter(x=>(x.date||'').startsWith(prefix));
+ const sum=k=>rows.reduce((n,x)=>n+(x[k]||0),0),revenue=sum('revenue'),cost=sum('operatingCost'),profit=revenue-cost,pax=sum('pax'),flights=sum('flights');
+ state.monthlyReports=state.monthlyReports||[];
+ const report={year,month,days:rows.length,revenue,cost,profit,pax,flights,closingCash:state.cash,debt:state.debt||0,netWorth:state.cash-(state.debt||0)+state.aircraft.reduce((n,a)=>n+(a.bookValue||v10BookValue(a)||0),0)};
+ state.monthlyReports.push(report);state.monthlyReports=state.monthlyReports.slice(-36);
+ const names=['January','February','March','April','May','June','July','August','September','October','November','December'];
+ openModal(`<button class="btn close" onclick="closeModal()">✕</button><div class="eyebrow">MONTH-END MANAGEMENT REPORT</div><h2>${names[month-1]} ${year} · Results</h2><p class="sub">Your monthly operating and financial performance. ${rows.length} days of recorded data included.</p><div class="grid">${metric('Revenue',money(revenue),'Monthly operating revenue')}${metric('Operating costs',money(cost),'Recorded operating costs')}${metric('Operating result',money(profit),'Revenue less operating costs',profit>=0?'positive':'negative')}${metric('Passengers',num(pax),'Total carried')}${metric('Flights operated',num(flights),'Recorded sectors')}${metric('Closing cash',money(report.closingCash),'Liquidity at month end')}</div><div class="section card"><div class="row"><span>Outstanding debt</span><b>${money(report.debt)}</b></div><div class="row"><span>Estimated net worth</span><b>${money(report.netWorth)}</b></div><div class="row"><span>Average revenue / passenger</span><b>${money(pax?revenue/pax:0)}</b></div><div class="row"><span>Operating margin</span><b>${revenue?(profit/revenue*100).toFixed(1)+'%':'—'}</b></div></div><div class="notice">Month-end results are calculated from available daily ledger entries. Depreciation is non-cash and is not included in the operating result shown here.</div><button class="btn primary bigbutton" onclick="closeModal()">Continue to ${names[state.month-1]} ${state.year}</button>`);
+}
+function ae102ResetMap(){ae102MapScale=1;ae102MapX=0;ae102MapY=0;ae102MapTransform();const slider=document.querySelector('.map-zoom input');if(slider)slider.value='1';}
+function ae102MapTransform(){
+ const g=document.getElementById('mapZoomGroup');
+ if(g)g.setAttribute('transform',`translate(${600*(1-ae102MapScale)+ae102MapX} ${280*(1-ae102MapScale)+ae102MapY}) scale(${ae102MapScale})`);
+}
+setRouteMapZoom=function(v){ae102MapScale=Math.max(1,Math.min(3.2,+v||1));ae102MapTransform();};
+function ae102AttachMapPan(){
+ const svg=document.getElementById('worldRouteMap');if(!svg||svg.dataset.panReady)return;
+ svg.dataset.panReady='1';svg.style.touchAction='none';svg.style.cursor='grab';
+ svg.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.airport-node'))return;
+  ae102Drag={x:e.clientX,y:e.clientY,ox:ae102MapX,oy:ae102MapY,id:e.pointerId};
+  svg.setPointerCapture(e.pointerId);svg.style.cursor='grabbing';
+ });
+ svg.addEventListener('pointermove',e=>{
+  if(!ae102Drag||ae102Drag.id!==e.pointerId)return;
+  const r=svg.getBoundingClientRect(),sx=1200/r.width,sy=560/r.height;
+  ae102MapX=ae102Drag.ox+(e.clientX-ae102Drag.x)*sx;
+  ae102MapY=ae102Drag.oy+(e.clientY-ae102Drag.y)*sy;
+  ae102MapX=Math.max(-1200,Math.min(1200,ae102MapX));ae102MapY=Math.max(-560,Math.min(560,ae102MapY));
+  ae102MapTransform();
+ });
+ const stop=e=>{if(ae102Drag&&ae102Drag.id===e.pointerId){ae102Drag=null;svg.style.cursor='grab'}};
+ svg.addEventListener('pointerup',stop);svg.addEventListener('pointercancel',stop);
+}
+const ae102Network=network;
+network=function(v){ae102Network(v);ae102AttachMapPan();};
+function ae102ConnectionDesk(){
+ state.connections=state.connections||[];
+ const routes=state.routes;
+ const opt=r=>`<option value="${r.id}">${r.from} → ${r.to} · ${r.flightNo||r.id}</option>`;
+ const rows=state.connections.map(c=>{let a=routes.find(r=>r.id===c.leg1),b=routes.find(r=>r.id===c.leg2);return `<div class="row"><div><b>${a?.from||'?'} → ${c.hub} → ${b?.to||'?'}</b><small>${c.seats} protected seats/day · ${c.transfer} min transfer · ${c.misconnects||0} missed connections</small></div><span class="tag ${c.active?'green':'amber'}">${c.active?'Active':'Paused'}</span></div>`}).join('');
+ openModal(`<button class="btn close" onclick="closeModal()">✕</button><div class="eyebrow">NETWORK REVENUE · CONNECTIONS</div><h2>Build a two-leg journey</h2><p class="sub">Select the first flight and then the second flight. The second list is filtered to routes departing from the first flight’s destination.</p><div class="formgrid"><div class="field"><label>First leg</label><select id="conLeg1" onchange="ae102FilterSecondLeg()">${routes.map(opt).join('')}</select></div><div class="field"><label>Second leg</label><select id="conLeg2">${routes.map(opt).join('')}</select></div><div class="field"><label>Protected seats per day</label><input id="conSeats" type="number" min="1" max="100" value="8"></div><div class="field"><label>Minimum connection time (minutes)</label><input id="conTransfer" type="number" min="30" max="240" value="75"></div></div><div id="conLegPreview" class="notice">Choose both legs to see the connecting journey.</div><button class="btn primary" style="margin-top:10px" onclick="createConnection()">Create protected itinerary</button><div class="section">${rows||'<div class="empty">No protected connection products created.</div>'}</div>`);
+ ae102FilterSecondLeg();
+}
+function ae102FilterSecondLeg(){
+ const a=state.routes.find(r=>r.id===$('#conLeg1')?.value),sel=$('#conLeg2');if(!sel)return;
+ const matches=state.routes.filter(r=>a&&r.id!==a.id&&r.from===a.to);
+ const previous=sel.value;sel.innerHTML=matches.map(r=>`<option value="${r.id}">${r.from} → ${r.to} · ${r.flightNo||r.id}</option>`).join('');
+ if(matches.some(r=>r.id===previous))sel.value=previous;
+ const b=matches.find(r=>r.id===sel.value),p=$('#conLegPreview');
+ if(p)p.textContent=b?`Journey: ${a.from} → ${a.to} → ${b.to}. Both legs are selected and will reserve capacity on each flight.`:`No scheduled second leg currently departs ${a?.to||'the selected hub'}. Add a connecting route first.`;
+}
+const ae102OldConnectionDesk=connectionDesk;
+connectionDesk=ae102ConnectionDesk;
+function ae102FleetRegistrationMarkup(v){
+ const old=v.innerHTML;
+ v.innerHTML=old.replace(/<div class="eyebrow">\$\{a\.id\} · \$\{a\.lease\?'OPERATING LEASE':'OWNED'\}<\/div>/g,
+ `<div class="eyebrow">\${a.id} · \${ae102Registration(a)} · \${a.lease?'OPERATING LEASE':'OWNED'}</div>`);
+}
+const ae102Fleet=fleet;
+fleet=function(v){ae102AssignRegistrations();ae102Fleet(v);ae102FleetRegistrationMarkup(v);};
+const ae102Shell=shell;
+shell=function(){
+ let out=ae102Shell();
+ out=out.replace("['dashboard','▦','Overview'],['network','⌁','Network']","['dashboard','▦','Overview'],['economy','＄','Economy'],['news','▤','News'],['network','⌁','Network']");
+ return out;
+};
+const ae102Render=render;
+render=function(){
+ if(!state?.setup)return ae102Render();
+ ae102EnsureNews();ae102AssignRegistrations();
+ const oldTab=tab;
+ if(oldTab==='economy'){ $('#app').innerHTML=shell();ae102EconomyPage($('#view'));return; }
+ if(oldTab==='news'){ $('#app').innerHTML=shell();ae102NewsPage($('#view'));return; }
+ ae102Render();
+};
+const ae102Go=go;
+go=function(t){tab=t;render();};
+(function ae102Boot(){
+ if(!state)return;
+ state.version=10.2;
+ state.monthlyReports=Array.isArray(state.monthlyReports)?state.monthlyReports:[];
+ state.news=Array.isArray(state.news)?state.news:[];
+ ae102AssignRegistrations();ae102EnsureNews();
+})();
 
 </script></body></html>
