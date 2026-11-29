@@ -1,24 +1,34 @@
-AIRLINE EMPIRE — BUILD 0.1
+AIRLINE EMPIRE — BUILD 0.2
 
 CONTENTS
 - index.html: complete playable game
-- manifest.json: installable web app metadata
-- sw.js: service worker for offline caching
+- manifest.json: installable web app metadata (orientation: any)
+- sw.js: versioned service worker for offline caching
 
 QUICK START
-1. Extract airline-empire-iphone.zip.
-2. Open index.html in a modern browser to play. The game stores progress in that browser's local storage.
+1. Extract the ZIP package.
+2. For a quick desktop test, open index.html in a modern browser. Browser local storage saves progress.
+3. For iPhone installation and reliable offline caching, host all three files over HTTPS (GitHub Pages works).
+4. Open the HTTPS address in Safari, tap Share > Add to Home Screen, then launch from the Home Screen.
+5. Load the game once while online. The service worker caches the app shell for later offline use.
 
-INSTALL ON IPHONE (RECOMMENDED)
-The installable offline app requires the files to be hosted over HTTPS (for example, GitHub Pages).
-1. Create a GitHub repository and upload index.html, manifest.json and sw.js to its root.
-2. Enable GitHub Pages in the repository Settings > Pages.
-3. Open the published HTTPS address in Safari on your iPhone.
-4. Tap Share > Add to Home Screen.
-5. Launch Airline Empire from the Home Screen. After the first successful load, the service worker caches the app for offline use.
+LANDSCAPE MODE
+Rotate the iPhone sideways. The interface automatically switches to a wide-screen layout with denser dashboards and a landscape-friendly navigation bar. The web app requests orientation:any; iOS Safari controls physical rotation, so no orientation lock is imposed.
 
-SAVE DATA
-The game autosaves to the browser's local storage. Use More > Export JSON to create a portable backup. Import JSON on another device/browser to restore it. Local browser storage is not automatically synced between devices.
+NEW IN BUILD 0.2
+- Expanded global airport directory (more than 100 airports).
+- Timetable editor: departure time, operating days, frequency, aircraft and turnaround target.
+- Daily dispatch board with simulated delays, cancellations, aircraft rotation conflicts and airport slot congestion.
+- Crew establishment management for pilots and cabin crew, recruitment costs and recurrent training. Crew coverage is checked against planned sectors.
+- Component health indices for engines, APU, landing gear and airframe, plus engineering maintenance actions.
+- Connecting passenger flow estimates and missed-connection tracking through the home hub.
+- AI airline competitors with changing competitive strength that affects market share.
+- Slot/capacity pressure overview for airports used by the network.
+- Migration of existing v0.1 saves to the v0.2 data structure.
+- Versioned service-worker cache to ensure updated files replace the old build.
 
-CURRENT SCOPE
-This is an early playable prototype. Financial and demand figures are illustrative simulation values. Crew legality, full passenger itinerary/connection modelling, component-level maintenance, airport slot coordination, real weather, detailed flight timetables, AI competitors and real-world data validation are not yet implemented.
+IMPORTANT SIMULATION LIMITATIONS
+This remains an illustrative management game, not a certified airline operations planning tool. Crew duty limits, flight-time limitations, real aircraft maintenance programmes, MEL/CDL rules, real airport slot coordination, real passenger itinerary choice and live operational data are simplified game systems. Airport traffic, costs and performance values are fictionalized estimates. The component health index is not an airworthiness record.
+
+SAVES
+Progress is stored locally in the browser. Use More > Export JSON for backups. Import JSON on another device/browser to restore. Local browser storage is not automatically synchronized between devices.

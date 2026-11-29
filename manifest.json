@@ -1,1 +1,11 @@
-{"name":"Airline Empire","short_name":"Airline Empire","start_url":"./index.html","display":"standalone","background_color":"#0b1423","theme_color":"#101d31","description":"Offline global airline management simulation"}
+{
+  "name": "Airline Empire",
+  "short_name": "Airline Empire",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1423",
+  "theme_color": "#101d31",
+  "description": "Offline global airline management simulation with advanced operations"
+}
