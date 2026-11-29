@@ -7,5 +7,5 @@
   "orientation": "any",
   "background_color": "#0b1423",
   "theme_color": "#101d31",
-  "description": "Offline global airline management simulation with advanced operations"
+  "description": "Offline global airline management simulation with detailed airline operations and an embedded world route map, engine variants and aircraft production orders"
 }
