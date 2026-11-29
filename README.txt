@@ -1,40 +1,37 @@
-AIRLINE EMPIRE v0.5
+AIRLINE EMPIRE v0.6
 ===================
 
-Offline-first airline management simulation for iPhone, iPad and desktop browsers.
-Designed for GitHub Pages and Safari Add to Home Screen.
+Offline-first global airline management game for iPhone, iPad and desktop browsers. Designed for GitHub Pages and Safari Add to Home Screen. Landscape and portrait layouts are supported.
 
-NEW IN v0.5
+NEW IN v0.6
 -----------
-- Flight-level passenger booking inventory with a rolling 60-day booking horizon.
-- Progressive ticket sales rather than treating all passengers as last-minute demand.
-- Economy booking buckets Q/H/M/B/Y, business D/C/J and premium A/F.
-- Dynamic fare multipliers based on advance-purchase lead time, remaining inventory and demand pressure.
-- Overbooking, simulated no-shows and denied-boarding indicators.
-- Booking ledger by route and departure, including sold seats, capacity, booked load and ticket value.
-- Individual aircraft schedule viewer from each aircraft card in Fleet.
-- Seven-day aircraft operating programme with flight number, date, departure time, sector and block time.
-- Offline cache updated to v0.5.
+- Expanded catalogue with 38 additional distinct aircraft variants across Airbus, Boeing, Embraer, Bombardier, ATR and De Havilland families. Variants have separate seat capacity, range, fuel use, maintenance, acquisition and lease values.
+- Historical aircraft availability is filtered by scenario year in the acquisition catalogue. Out-of-production aircraft can remain available as used-market types in later eras. Starting aircraft are also replaced with period-appropriate models when the default starter fleet would be anachronistic.
+- Searchable aircraft catalogue and per-variant specifications.
+- Weekly aircraft rotation editor: assign aircraft to routes, set round-trip frequency, departure time and turnaround target.
+- Basic same-aircraft departure overlap checks and range validation.
+- Fleet assignment optimiser for unassigned routes, using range, runway compatibility, aircraft condition, capacity and fuel consumption.
+- Competitor airline networks with hubs, route portfolios, fleet scale and direct-route capacity pressure affecting passenger demand.
+- Airport infrastructure investment for gates, terminal capacity, handling quality and daily slot throughput.
+- Route analysis now includes competitor route pressure, route-level overbooking caps and market-based fare recommendation.
+- Connecting passenger records now carry linked itinerary-leg references and transfer-time metadata (simplified game model).
+- Offline cache updated to v0.6.
 
 INSTALL / UPDATE
 ----------------
 1. Extract this ZIP.
 2. Upload the contents of the airline_empire folder to the ROOT of your GitHub Pages repository.
 3. Replace index.html, sw.js, manifest.json and README.txt.
-4. Commit the changes and wait for GitHub Pages to publish.
-5. Open the Pages URL in Safari. If the previous version remains visible, close the installed web app and reload the website once while online.
+4. Commit changes and wait for GitHub Pages to publish.
+5. Open the Pages URL in Safari. If the previous version remains visible, close the installed web app and reload once while online.
 6. Add to Home Screen from Safari if not already installed.
 
 SAVE DATA
 ---------
-The game saves locally in the browser. Before replacing versions, use the in-game save export in More and keep the JSON backup. Existing v0.2-v0.4 saves are upgraded when loaded. The new booking ledger starts accumulating from the current simulated date; it cannot recreate tickets sold before v0.5 was installed.
+The game saves locally in the browser. Export a JSON backup from More before updating. Existing v0.5 saves are migrated when loaded; v0.6 settings are initialised automatically.
 
-IMPORTANT MODEL LIMITATIONS
----------------------------
-This is a management-game simulation, not airline reservation, dispatch, crew legality, maintenance release or revenue-management software. Booking curves, fare buckets, no-shows, overbooking and aircraft rotations are simplified approximations. The aircraft schedule is a planning view generated from route assignments, weekly frequency, preferred departure time and turnaround targets; it is not a conflict-free operational flight plan. Review schedules for overlapping duties and positioning constraints.
+MODEL LIMITATIONS
+-----------------
+Aircraft performance, prices and maintenance values are simplified game-balancing estimates, not certified aircraft performance data. Historical introduction/retirement years are approximate. Competitor networks are strategic market simulations, not complete airline operational schedules. Connecting itineraries are linked as simplified game records and do not yet guarantee inventory across both legs. The rotation editor checks obvious same-aircraft time overlaps but is not a full day-of-week tail assignment optimiser; it does not yet solve all positioning, curfew, slot, crew legality or maintenance constraints. Airport infrastructure upgrades affect the game model and are not real airport capacity data.
 
-The app is offline-capable after the first successful online load through GitHub Pages. Browser storage may be cleared by device settings; export save backups regularly.
-
-PASSENGER MODEL DETAILS
------------------------
-The v0.5 booking engine creates individual ticket records (PNR, booking date, flight date, passenger segment, cabin, booking class, fare, sales channel, loyalty flag and itinerary choice). It estimates connecting itineraries through the airline hub and includes loyalty demand in the booking pool. The route-share model compares the airline offer with AI competitor utility. Ticket records are kept for a rolling history and capped to protect local device storage.
+This is a management-game prototype, not airline dispatch, crew legality, maintenance release or commercial revenue-management software. Export backups regularly because browser storage can be cleared by device settings.
