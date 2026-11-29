@@ -1,14 +1,15 @@
-AIRLINE EMPIRE v0.10.2
+AIRLINE EMPIRE v0.11
 
-New in this release:
-- Aircraft receive national-style registrations based on the airline's home country.
-- Dedicated Economy tab with profit/loss, liquidity, debt, estimated balance sheet and expense charts.
-- Automatic month-end management report.
-- Newsroom with operational and financial headlines generated from simulation events.
-- World map supports touch and mouse drag panning, zoom and a full pan/zoom reset.
-- Connection builder filters the second leg to routes departing from the first leg's destination.
+- Purchase or lease 1–50 identical aircraft in one batch.
+- Restored operating leasing with a two-month security deposit and recurring monthly rent.
+- Corrected lease accounting: monthly rent is charged on the first simulated day of each month, not daily.
+- Dedicated Economy navigation tab with performance, cash/debt history, cost breakdown, owned/leased fleet counts and lease commitments.
+- Acquisition validation, sequential fleet IDs, engine defaults and registration assignment.
 
-Offline-first airline management game for iPhone Safari / GitHub Pages.
-Upload the contents of this folder to the GitHub Pages repository root. Before replacing the old files, open More and export a save backup.
+Update:
+1. Export a save backup from More.
+2. Extract this ZIP.
+3. Upload the four files in airline_empire to the GitHub Pages repository root, replacing existing files.
+4. Commit and reload Safari.
 
-Financial history is recorded prospectively; older daily records cannot be reconstructed. Aircraft registration formats are generated as game identifiers using national prefixes, not real allocated registrations. Financial, airport and operating values are simulation estimates.
+Financial values and lease terms are simplified simulation estimates. Keep a save backup before updating.
