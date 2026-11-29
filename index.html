@@ -942,7 +942,7 @@ go=function(t){tab=t;render();};
 })();
 
 
-/* AIRLINE EMPIRE v0.11 */
+/* AIRLINE EMPIRE v0.11.1 */
 function openBuyModal(){
  openModal(`<button class="btn close" onclick="closeModal()">✕</button><div class="eyebrow">FLEET ACQUISITION</div><h2>Buy or lease aircraft</h2>
  <p class="sub">Acquire a batch of identical aircraft in one transaction. Purchases require the full price; leases require a two-month security deposit plus monthly rent.</p>
@@ -1002,5 +1002,113 @@ render=function(){
 };
 const v011GoBase=go;
 go=function(t){tab=t;render();};
+
+
+/* AIRLINE EMPIRE v0.11.1.1 — create connecting legs from intermediate hubs */
+function connectionDesk(){
+ state.connections=state.connections||[];
+ const routes=state.routes||[];
+ const routeOpt=r=>`<option value="${esc(r.id)}">${esc(r.from)} → ${esc(r.to)} · ${esc(r.flightNo||r.id)}</option>`;
+ const first=routes.find(r=>r.id===window.aeConnFirst) || routes[0];
+ const firstId=first?.id||'';
+ const secondRoutes=first?routes.filter(r=>r.from===first.to&&r.id!==first.id):[];
+ const selectedSecond=secondRoutes.find(r=>r.id===window.aeConnSecond)||secondRoutes[0];
+ const aircraft=state.aircraft||[];
+ const destinations=(typeof AIRPORTS!=='undefined'?AIRPORTS:[]).filter(a=>first&&a.code!==first.to&&a.code!==first.from);
+ const rows=state.connections.map(c=>{const a=routes.find(r=>r.id===c.leg1),b=routes.find(r=>r.id===c.leg2);return `<div class="row"><div><b>${esc(a?.from||'?')} → ${esc(c.hub||a?.to||'?')} → ${esc(b?.to||'?')}</b><small>${c.seats} protected seats/day · ${c.transfer} min transfer · ${c.misconnects||0} missed connections</small></div><span class="tag ${c.active?'green':'amber'}">${c.active?'Active':'Paused'}</span></div>`}).join('');
+ openModal(`<button class="btn close" onclick="closeModal()">✕</button>
+ <div class="eyebrow">NETWORK REVENUE · CONNECTIONS</div><h2>Protected connecting itineraries</h2>
+ <p class="sub">Choose an inbound flight and an onward flight. If no onward flight exists from the first flight’s destination, create that connecting leg directly here.</p>
+ <div class="formgrid">
+  <div class="field"><label>First leg</label><select id="conLeg1" onchange="ae111ConnectionFirstChanged()">${routes.map(routeOpt).join('')}</select></div>
+  <div class="field"><label>Second leg</label><select id="conLeg2">${secondRoutes.map(routeOpt).join('')}</select></div>
+  <div class="field"><label>Protected seats per day</label><input id="conSeats" type="number" min="1" max="100" value="8"></div>
+  <div class="field"><label>Minimum connection time (minutes)</label><input id="conTransfer" type="number" min="30" max="240" value="75"></div>
+ </div>
+ <div id="conLegPreview" class="notice">${selectedSecond?`Valid route pair: ${first.from} → ${first.to} → ${selectedSecond.to}.`:`No onward route currently departs ${first?.to||'the selected destination'}. You can create one below.`}</div>
+ <div class="section card">
+  <div class="sectionhead"><h2>Create missing onward flight</h2><span>From first-leg destination</span></div>
+  <p class="sub">This creates a real scheduled route beginning at ${esc(first?.to||'the hub')}, rather than inventing a connection between unrelated flights.</p>
+  <div class="formgrid">
+   <div class="field"><label>Destination</label><select id="conNewTo">${destinations.map(a=>`<option value="${a.code}">${a.code} · ${esc(a.name)}</option>`).join('')}</select></div>
+   <div class="field"><label>Aircraft</label><select id="conNewAircraft">${aircraft.map(a=>`<option value="${esc(a.id)}">${esc(a.id)} · ${esc(type(a.type)?.name||a.type)}</option>`).join('')}</select></div>
+   <div class="field"><label>Weekly round trips</label><input id="conNewFreq" type="number" min="1" max="21" value="3"></div>
+   <div class="field"><label>Economy fare</label><input id="conNewFare" type="number" min="1" value="125"></div>
+  </div>
+  <button class="btn" onclick="ae111CreateOnwardLeg()">＋ Create onward route</button>
+ </div>
+ <button class="btn primary" style="margin-top:10px" onclick="createConnection()">Create protected itinerary</button>
+ <div class="section">${rows||'<div class="empty">No protected connections created yet.</div>'}</div>
+ <div class="notice">The itinerary must be topologically continuous: first-leg destination = second-leg origin. Seats are protected on both route inventories. The transfer-time value is a game-level minimum, not a timetable-specific guarantee.</div>`);
+ const f=$('#conLeg1');if(f&&first)f.value=firstId;
+ const s=$('#conLeg2');if(s&&selectedSecond)s.value=selectedSecond.id;
+ window.aeConnFirst=firstId;window.aeConnSecond=selectedSecond?.id||'';
+}
+function ae111ConnectionFirstChanged(){
+ const a=state.routes.find(r=>r.id===$('#conLeg1')?.value);
+ window.aeConnFirst=a?.id||'';window.aeConnSecond='';
+ const sel=$('#conLeg2');if(!sel)return;
+ const matches=state.routes.filter(r=>a&&r.id!==a.id&&r.from===a.to);
+ sel.innerHTML=matches.map(r=>`<option value="${esc(r.id)}">${esc(r.from)} → ${esc(r.to)} · ${esc(r.flightNo||r.id)}</option>`).join('');
+ const p=$('#conLegPreview');
+ if(p)p.textContent=matches.length?`Found ${matches.length} onward route(s) departing ${a.to}. Select one to complete the itinerary.`:`No onward route currently departs ${a?.to||'this airport'}. Use “Create missing onward flight” below to add one.`;
+ const dest=$('#conNewTo');if(dest&&a){dest.innerHTML=AIRPORTS.filter(x=>x.code!==a.to&&x.code!==a.from).map(x=>`<option value="${x.code}">${x.code} · ${esc(x.name)}</option>`).join('');}
+}
+function ae111CreateOnwardLeg(){
+ const a=state.routes.find(r=>r.id===$('#conLeg1')?.value);
+ const to=$('#conNewTo')?.value,ac=acBy($('#conNewAircraft')?.value);
+ const freq=clamp(Math.floor(Number($('#conNewFreq')?.value)||1),1,21);
+ const fare=Math.max(1,Number($('#conNewFare')?.value)||125);
+ if(!a)return toast('Select the first flight before creating an onward route');
+ if(!to||to===a.to)return toast('Choose a different destination for the onward flight');
+ if(!ac)return toast('Select an aircraft for the onward route');
+ const d=hav(airport(a.to),airport(to)),t=type(ac.type);
+ if(!airport(a.to)||!airport(to))return toast('Airport data is missing for this route');
+ if(d>t.range)return toast(`${ac.id} does not have enough range for ${a.to}–${to}`);
+ if(state.routes.some(r=>r.from===a.to&&r.to===to))return toast('This onward route already exists. Select it in the second-leg list.');
+ const r={id:'R'+Date.now(),from:a.to,to,aircraft:ac.id,frequency:freq,fare,bizFare:fare*2.8,created:state.day,connectionCreated:true};
+ state.routes.push(r);
+ window.aeConnFirst=a.id;window.aeConnSecond=r.id;
+ log(`Onward connecting route ${a.to}–${to} created using ${ac.id}.`,'good');
+ save();connectionDesk();toast(`Onward route ${a.to}–${to} added`);
+}
+const ae111OriginalCreateConnection=createConnection;
+createConnection=function(){
+ const a=state.routes.find(r=>r.id===$('#conLeg1')?.value);
+ const b=state.routes.find(r=>r.id===$('#conLeg2')?.value);
+ if(!a||!b)return toast('Select both flight legs. If the second leg is missing, create it below first.');
+ if(a.to!==b.from)return toast(`Connection mismatch: first flight arrives at ${a.to}, but second flight departs ${b.from}.`);
+ return ae111OriginalCreateConnection();
+};
+
+
+/* AIRLINE EMPIRE v0.11.2 — editable aircraft registrations */
+const ae112FleetBase=fleet;
+fleet=function(v){
+ ae112FleetBase(v);
+ const aircraft=state.aircraft||[];
+ const cards=aircraft.map(a=>{
+  const reg=ae102Registration(a,aircraft.indexOf(a));
+  return `<div class="row"><div><strong>${esc(a.id)}</strong><small>Current registration: <b>${esc(reg)}</b></small></div><button class="btn" onclick="ae112OpenRegistration('${esc(a.id)}')">Change registration</button></div>`;
+ }).join('');
+ v.innerHTML+=`<div class="section card"><div class="sectionhead"><h2>Aircraft registrations</h2><span>${aircraft.length} aircraft</span></div><p class="sub">Assign or change the registration mark for each aircraft. Registration marks must be unique within your fleet.</p>${cards||'<div class="empty">No aircraft available.</div>'}</div>`;
+};
+function ae112OpenRegistration(id){
+ const a=acBy(id);if(!a)return toast('Aircraft not found');
+ const current=ae102Registration(a,(state.aircraft||[]).indexOf(a));
+ openModal(`<button class="btn close" onclick="closeModal()">✕</button><div class="eyebrow">FLEET IDENTITY</div><h2>Change aircraft registration</h2><p class="sub">${esc(a.id)} · ${esc(type(a.type)?.name||a.type)}</p><div class="field"><label>Registration mark</label><input id="ae112RegistrationInput" maxlength="9" autocapitalize="characters" spellcheck="false" value="${esc(current)}" placeholder="e.g. I-ABCD"></div><div class="notice">Use a registration-style mark, for example I-ABCD, EI-ABC, G-ABCD or N12345. The mark must be unique in your fleet.</div><button class="btn primary bigbutton" onclick="ae112SaveRegistration('${esc(a.id)}')">Save registration</button>`);
+}
+function ae112SaveRegistration(id){
+ const a=acBy(id);if(!a)return toast('Aircraft not found');
+ const value=($('#ae112RegistrationInput')?.value||'').trim().toUpperCase().replace(/\s+/g,'');
+ if(!/^[A-Z0-9]{1,3}-?[A-Z0-9]{2,5}$/.test(value))return toast('Invalid format. Example: I-ABCD or N12345.');
+ const normal=value.replace(/-/g,'');
+ const duplicate=(state.aircraft||[]).some(x=>x!==a&&String(x.registration||'').toUpperCase().replace(/-/g,'')===normal);
+ if(duplicate)return toast('That registration is already assigned to another aircraft.');
+ const previous=ae102Registration(a,(state.aircraft||[]).indexOf(a));
+ a.registration=value;
+ log(`${a.id} registration changed from ${previous} to ${value}.`,'good');
+ save();closeModal();render();toast(`Registration updated to ${value}`);
+}
 
 </script></body></html>
