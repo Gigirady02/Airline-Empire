@@ -7,5 +7,19 @@
   "orientation": "any",
   "background_color": "#0b1423",
   "theme_color": "#101d31",
-  "description": "Offline global airline management simulation with geographic route map and expanded financial analytics"
+  "description": "Offline global airline management simulation",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
