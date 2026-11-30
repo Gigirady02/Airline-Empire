@@ -50,3 +50,23 @@ v0.13.8
 - Fixed Copy selected day to all seven days: validation no longer sees a copied leg as conflicting with itself, and all seven days are checked before saving.
 - Added drag and drop on the Legs page: move a flight to another weekday or drop it on another flight in the same day to swap their departure order. Aircraft position and turnaround checks run before changes are saved.
 - Bumped the offline service-worker cache to v0.13.8.
+
+
+v0.13.9
+- Today's dispatch board is now generated exclusively from the individual weekday flight legs configured on the Legs page.
+- Each scheduled sector is dispatched independently with its own aircraft, STD, block time, route, and operational status.
+- Removed route-level weekly frequency/departure generation from daily dispatch.
+- Aircraft location continuity, turnaround, range, crew, technical condition and airport slot checks are applied to the day's leg sequence.
+- Previous route-frequency dispatch is intentionally not migrated; legacy route schedules no longer create dispatch flights.
+- Bumped the offline service-worker cache to v0.13.9.
+
+
+VERSION 0.14.0 — UNIFIED AIRLINE MANAGEMENT UPDATE
+- Daily dispatch board is generated directly from individual Legs-page schedules.
+- Aircraft rotations propagate inbound delays and enforce aircraft location continuity.
+- Added flight-level passenger, revenue and operating-cost estimates.
+- Added maintenance planning, component recovery, crew establishment and fatigue indicators.
+- Added alliance and codeshare management settings.
+- Aircraft procurement now supports detailed specifications and initial cabin/equipment selections.
+- Aircraft cabin editor includes a schematic visual seat map, seat mix, pitch/width, galleys, lavatories, crew rest, equipment and passenger comfort amenities.
+- Simulation and technical values are illustrative game mechanics, not real-world operational or airworthiness data.
