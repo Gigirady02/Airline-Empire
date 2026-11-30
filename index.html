@@ -25,7 +25,7 @@ html{height:100%;}body{min-height:100dvh;overscroll-behavior-y:contain}.app{min-
 #worldRouteMap{touch-action:none;user-select:none;-webkit-user-select:none}
 .map-frame{overflow:hidden}
 
-/* v0.13.1 coherent interface layer */
+/* v0.13.2 coherent interface layer */
 :root{--ae-radius:14px}
 #view .section.card,#view .card.section{border-radius:var(--ae-radius);border:1px solid var(--line);box-shadow:0 5px 18px rgba(0,0,0,.10)}
 #view .sectionhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -805,7 +805,7 @@ recordRoutePerformance=function(r,x){recordRoutePerformanceV101(r,x);v101Init();
 // Finance analytics appear across the main management areas, not only in a modal.
 const dashboardV101=dashboard;dashboard=function(v){dashboardV101(v);v.insertAdjacentHTML('beforeend',v101FinancialPanel(false))};
 const moreV101=more;more=function(v){moreV101(v);v.insertAdjacentHTML('afterbegin',v101FinancialPanel(true));};
-const fleetV101=fleet;fleet=function(v){fleetV101(v);let vals=state.aircraft.map(a=>({label:a.id,value:a.bookValue||v10BookValue(a)||0}));v.insertAdjacentHTML('beforeend',`<div class="section">${v101Bars('Aircraft asset values',vals,{note:'Estimated book value by tail'})}</div>`)};
+const fleetV101=fleet;fleet=function(v){fleetV101(v);let vals=state.aircraft.map(a=>({label:ae121Registration(a),value:a.bookValue||v10BookValue(a)||0}));v.insertAdjacentHTML('beforeend',`<div class="section">${v101Bars('Aircraft asset values',vals,{note:'Estimated book value by tail'})}</div>`)};
 const networkV101=network;network=function(v){networkV101(v);let data=state.routes.map(r=>({label:`${r.from}–${r.to}`,value:r.analytics?.revenue||r.revenue||0}));if(data.length)v.insertAdjacentHTML('beforeend',`<div class="section">${v101Bars('Route revenue contribution',data,{note:'Available route performance records'})}</div>`)};
 const demandV101=demand;demand=function(v){demandV101(v);let h=state.financialHistory||[];v.insertAdjacentHTML('beforeend',v101LineChart('Passenger throughput',[{name:'Passengers/day',values:h.slice(-30).map(x=>x.pax)}],{note:'Daily recorded passengers',min:0}))};
 const opsV101=ops;ops=function(v){opsV101(v);let h=state.financialHistory||[];v.insertAdjacentHTML('beforeend',`<div class="section">${v101LineChart('Daily flights operated',[{name:'Flights',values:h.slice(-30).map(x=>x.flights)}],{note:'Recorded sectors per day',min:0})}${v101LineChart('Daily passenger throughput',[{name:'Passengers',values:h.slice(-30).map(x=>x.pax)}],{note:'Recorded passengers per day',min:0})}</div>`)};
@@ -1153,7 +1153,7 @@ createConnection=function(){
 };
 
 
-/* AIRLINE EMPIRE v0.13.1 — editable aircraft registrations */
+/* AIRLINE EMPIRE v0.13.2 — editable aircraft registrations */
 const ae112FleetBase=fleet;
 fleet=function(v){
  ae112FleetBase(v);
@@ -1183,7 +1183,7 @@ function ae112SaveRegistration(id){
 }
 
 
-/* AIRLINE EMPIRE v0.13.1 */
+/* AIRLINE EMPIRE v0.13.2 */
 if(state){
  state.orders=state.orders||[];
  state.settings=state.settings||{};
@@ -1301,7 +1301,7 @@ const v012MoreBase=more;
 more=function(v){v012MoreBase(v);v012FleetExtras(v)};
 
 
-/* AIRLINE EMPIRE v0.13.1 — fleet identity, schedule visualisation, cabin detail */
+/* AIRLINE EMPIRE v0.13.2 — fleet identity, schedule visualisation, cabin detail */
 function ae121Duration(hours){
  const total=Math.max(0,Math.round((Number(hours)||0)*60));
  const h=Math.floor(total/60),m=total%60;
@@ -1409,7 +1409,7 @@ function aircraftSchedule(id){
 }
 
 
-/* AIRLINE EMPIRE v0.13.1 — hourly aircraft timeline, robust hub connections, STD/STA */
+/* AIRLINE EMPIRE v0.13.2 — hourly aircraft timeline, robust hub connections, STD/STA */
 function ae123Minutes(time){
  const m=String(time||'08:00').match(/^(\d{1,2}):(\d{2})$/);
  return m?Number(m[1])*60+Number(m[2]):480;
@@ -1617,7 +1617,7 @@ ops=function(v){
 };
 
 
-/* AIRLINE EMPIRE v0.13.1 — leg-level planning, passenger demand, market, FX, marketing & loyalty */
+/* AIRLINE EMPIRE v0.13.2 — leg-level planning, passenger demand, market, FX, marketing & loyalty */
 function ae130Init(){
  state.aircraftLegs=state.aircraftLegs||[];
  if(state.loyalty && typeof state.loyalty==='object'){state.loyaltyProgram=state.loyaltyProgram||state.loyalty;state.loyalty=0;}
@@ -1672,29 +1672,31 @@ function ae130ValidateLeg(leg){
  }
  return '';
 }
+function ae132OpenedRoutes(){
+ return (state.routes||[]).filter(r=>airport(r.from)&&airport(r.to)&&r.from!==r.to);
+}
 function ae130OpenLegScheduler(id){
  ae130Init();
  const ac=acBy(id)||state.aircraft[0];
  if(!ac){toast('Acquire an aircraft first');return}
  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
- const airports=AIRPORTS.slice().sort((a,b)=>a.code.localeCompare(b.code));
- const legRows=state.aircraftLegs.filter(l=>l.aircraft===ac.id).sort((a,b)=>a.day-b.day||a.dep.localeCompare(b.dep)).map(l=>`<div class="row"><div><b>${days[l.day]} · ${l.from} → ${l.to}</b><small>${l.dep}–${ae130FmtTime(l.arrMin)} · ${l.blockMin} min block</small></div><button class="btn danger" onclick="ae130DeleteLeg('${l.id}')">Remove</button></div>`).join('');
+ const routes=ae132OpenedRoutes();
+ const legRows=state.aircraftLegs.filter(l=>l.aircraft===ac.id).sort((a,b)=>a.day-b.day||a.dep.localeCompare(b.dep)).map(l=>{const r=(state.routes||[]).find(x=>x.id===l.routeId);return `<div class="row"><div><b>${days[l.day]} · ${l.from} → ${l.to}</b><small>${l.dep}–${ae130FmtTime(l.arrMin)} · ${l.blockMin} min · ${esc(r?`${r.from}–${r.to}`:'Opened route')}</small></div><button class="btn danger" onclick="ae130DeleteLeg('${l.id}')">Remove</button></div>`}).join('');
+ const routeOptions=routes.map(r=>`<option value="${esc(r.id)}">${r.from} → ${r.to} · ${Number(r.frequency)||0}×/week</option>`).join('');
  openModal(`<button class="btn close" onclick="closeModal()">✕</button><div class="eyebrow">FLIGHT OPERATIONS · INDIVIDUAL LEGS</div><h2>${esc(ae121Registration(ac))} · Leg scheduler</h2>
- <p class="sub">Build the aircraft's weekly rotation one sector at a time. Later legs may start away from base only when an earlier leg has positioned the aircraft there.</p>
+ <p class="sub">Schedule this aircraft only on routes already opened in Network. Each scheduled leg references an existing route; create a route in Network before adding it to an aircraft rotation.</p>
  <div class="formgrid">
  <div class="field"><label>Operating day</label><select id="ae130Day">${days.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select></div>
  <div class="field"><label>Departure time (local)</label><input id="ae130Dep" type="time" value="08:00"></div>
- <div class="field"><label>Origin</label><select id="ae130From">${airports.map(a=>`<option value="${a.code}" ${a.code===state.base?'selected':''}>${a.code} · ${esc(a.name)}</option>`).join('')}</select></div>
- <div class="field"><label>Destination</label><select id="ae130To">${airports.filter(a=>a.code!==state.base).map(a=>`<option value="${a.code}">${a.code} · ${esc(a.name)}</option>`).join('')}</select></div>
- 
+ <div class="field" style="grid-column:1/-1"><label>Opened network route</label><select id="ae132Route" ${routes.length?'':'disabled'}>${routeOptions||'<option value="">No routes opened — open a route in Network first</option>'}</select></div>
  </div>
- <div id="ae130LegCheck" class="notice">Estimated block time will be calculated when the leg is added.</div>
- <button class="btn primary bigbutton" onclick="ae130AddLeg('${ac.id}')">＋ Add flight leg</button>
+ <div id="ae130LegCheck" class="notice">${routes.length?'Choose an opened route and departure time.':'No opened routes are available for scheduling.'}</div>
+ <button class="btn primary bigbutton" ${routes.length?'':'disabled'} onclick="ae130AddLeg('${ac.id}')">＋ Add flight leg</button>
  <div class="section card"><div class="sectionhead"><h2>Weekly aircraft rotation</h2><span>${state.aircraftLegs.filter(l=>l.aircraft===ac.id).length} legs</span></div>${legRows||'<div class="empty">No individual legs scheduled yet.</div>'}</div>
- <div class="notice">The scheduler validates aircraft location, route continuity, range and a 40-minute minimum turnaround. This is a planning schedule; the existing route-level demand simulator is not yet fully replaced by individual-leg dispatch.</div>`);
+ <div class="notice">Aircraft location, route continuity, range and minimum turnaround are validated against the selected opened route.</div>`);
 }
 function ae130AddLeg(id){
- const leg={id:'LEG-'+Date.now(),aircraft:id,day:Number($('#ae130Day').value),dep:$('#ae130Dep').value,from:$('#ae130From').value,to:$('#ae130To').value};
+ const route=(state.routes||[]).find(r=>r.id===$('#ae132Route')?.value);if(!route)return toast('Select a route already opened in Network.');const leg={id:'LEG-'+Date.now(),aircraft:id,routeId:route.id,day:Number($('#ae130Day').value),dep:$('#ae130Dep').value,from:route.from,to:route.to};
  const block=ae130LegDuration(leg.from,leg.to,id);if(!block)return toast('Unable to calculate this flight.');
  const [hh,mm]=leg.dep.split(':').map(Number);leg.depMin=hh*60+mm;leg.blockMin=block;leg.arrMin=leg.depMin+block;
  const error=ae130ValidateLeg(leg);if(error){$('#ae130LegCheck').textContent=error;return toast(error)}
@@ -1797,5 +1799,18 @@ const ae130BaseShell=shell;
 shell=function(){
  return ae130BaseShell().replace('</nav>',`<button class="tab ${tab==='legs'?'active':''}" onclick="go('legs')"><span class="ico">◷</span>Legs</button><button class="tab ${tab==='market'?'active':''}" onclick="go('market')"><span class="ico">▣</span>Market</button><button class="tab ${tab==='commercial'?'active':''}" onclick="go('commercial')"><span class="ico">♙</span>Commercial</button></nav>`);
 };
+
+
+/* v0.13.2 — user-facing aircraft identity is always the registration mark */
+function ae132NormalizeAircraftLabels(root=document){
+ if(!state?.aircraft?.length)return;
+ const pairs=state.aircraft.map(a=>[String(a.id||''),ae121Registration(a)]).filter(([id,reg])=>id&&reg&&id!==reg).sort((a,b)=>b[0].length-a[0].length);
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
+ while((node=walker.nextNode())){let value=node.nodeValue;for(const [id,reg] of pairs)value=value.replace(new RegExp('(^|[^A-Za-z0-9_-])'+id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=$|[^A-Za-z0-9_-])','g'),'$1'+reg);if(value!==node.nodeValue)node.nodeValue=value;}
+}
+const ae132RenderBase=render;
+render=function(){ae132RenderBase();ae132NormalizeAircraftLabels($('#app')||document);};
+const ae132ModalObserver=new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes||[])if(n.nodeType===1)ae132NormalizeAircraftLabels(n);});
+ae132ModalObserver.observe(document.body,{childList:true,subtree:true});
 
 </script></body></html>

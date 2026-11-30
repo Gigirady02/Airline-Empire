@@ -1,20 +1,16 @@
-AIRLINE EMPIRE v0.13.1
+AIRLINE EMPIRE v0.13.2
 
-Corrective release
-- Fixed the economic simulation regression caused by reusing the legacy numeric loyalty balance for the new loyalty-programme settings. Loyalty programme configuration now lives in a separate loyaltyProgram field; the original numeric balance is preserved where possible.
-- Kept the individual aircraft-leg scheduler as a dedicated Flight Operations page, separate from Network Planning.
-- Airport labels now include the airport code and name and remain inside the zoomed map group, so labels scale with map zoom.
-- Removed flight/service numbers from the main route, schedule and operational presentation; aircraft registration is the primary aircraft identifier.
-- Applied a consistent styling layer to cards, tables, forms, buttons and section layouts.
+Changes
+- Aircraft line/internal numbers are hidden from user-facing page text and replaced by each aircraft registration. Internal IDs remain only as save/database keys.
+- The individual-leg scheduler now lists only routes already opened in Network. A leg stores the selected route reference and inherits its origin/destination; arbitrary airport pairs can no longer be scheduled directly.
+- Network route creation and aircraft leg scheduling remain separate workflows.
 
-Compatibility and notes
-- Existing saves remain supported. If a v0.13.0 save has already converted the old loyalty balance into a string, that corrupted value is reset to zero; the new loyalty programme settings are migrated when they remain available as an object.
-- Individual flight legs remain a separate planning/rotation layer. The legacy route-level economic and passenger simulator continues to dispatch from the Network route portfolio; it is not yet a full leg-by-leg dispatch engine.
-- FX rates and pre-owned market listings remain illustrative game systems, not live market data.
-- No physical iPhone test was performed. Validate with an exported save backup before replacing your live GitHub Pages files.
-
-INSTALLATION
-1. Export your current save from More before updating.
+Install
+1. Back up/export your current game save if available.
 2. Extract this ZIP.
-3. Upload all files inside airline_empire to the GitHub Pages repository root, replacing the previous files.
-4. Commit, close the old Safari tab, and reopen the site. If needed, clear the site cache.
+3. Upload the contents of airline_empire to the GitHub Pages repository root, replacing the previous files.
+4. Commit, then close and reopen the game in Safari.
+
+Notes
+- Aircraft internal IDs remain in saved data to preserve references and save compatibility; they are not intended to be displayed.
+- This build is syntax- and archive-validated, but has not been physically tested on an iPhone.
