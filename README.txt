@@ -28,3 +28,18 @@ Version 0.13.4
 
 IMPORTANT GITHUB PAGES INSTALL
 Open the ZIP and enter the airline_empire folder. Upload the FILES INSIDE that folder (index.html, sw.js, manifest.json, icons, README.txt) to the ROOT of the GitHub Pages repository, replacing the existing files. Do not upload the outer airline_empire folder as a nested folder. Then commit the changes. Open the site in Safari, reload it, and if the old version remains, close all tabs for the site and reopen it. Your saved airline data is stored in browser local storage and is not deleted by this update.
+
+
+ v0.13.5
+- Leg scheduler: copy the selected weekday rotation to all seven days. Existing weekly individual-leg schedules for that aircraft are replaced; the copy is validated day-by-day before saving.
+
+ v0.13.6
+ - Connection Builder now exposes each opened route as separate Outbound and Return flight options, so a round-trip route can supply an inbound connection leg.
+ - Saved protected itineraries retain the selected direction for each leg.
+
+v0.13.7
+- Connection Builder now selects actual individual scheduled flight legs from the Legs page.
+- Outbound and return sectors are independent records with their own weekday and departure time.
+- Protected connections store references to the exact inbound and outbound scheduled legs.
+- Aircraft seven-day timeline now reflects individual leg schedules when present, rather than auto-generating both directions from a route.
+- Connection Builder no longer creates a separate onward route or a competing schedule.
