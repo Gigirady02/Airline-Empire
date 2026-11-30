@@ -1681,22 +1681,22 @@ function ae130OpenLegScheduler(id){
  if(!ac){toast('Acquire an aircraft first');return}
  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
  const routes=ae132OpenedRoutes();
- const legRows=state.aircraftLegs.filter(l=>l.aircraft===ac.id).sort((a,b)=>a.day-b.day||a.dep.localeCompare(b.dep)).map(l=>{const r=(state.routes||[]).find(x=>x.id===l.routeId);return `<div class="row"><div><b>${days[l.day]} · ${l.from} → ${l.to}</b><small>${l.dep}–${ae130FmtTime(l.arrMin)} · ${l.blockMin} min · ${esc(r?`${r.from}–${r.to}`:'Opened route')}</small></div><button class="btn danger" onclick="ae130DeleteLeg('${l.id}')">Remove</button></div>`}).join('');
- const routeOptions=routes.map(r=>`<option value="${esc(r.id)}">${r.from} → ${r.to} · ${Number(r.frequency)||0}×/week</option>`).join('');
+ const legRows=state.aircraftLegs.filter(l=>l.aircraft===ac.id).sort((a,b)=>a.day-b.day||a.dep.localeCompare(b.dep)).map(l=>{const r=(state.routes||[]).find(x=>x.id===l.routeId);return `<div class="row"><div><b>${days[l.day]} · ${l.from} → ${l.to}</b><small>${l.dep}–${ae130FmtTime(l.arrMin)} · ${l.blockMin} min · ${esc(r?`${r.from}–${r.to}${l.routeDirection==='return'?' · return':' · outbound'}`:'Opened route')}</small></div><button class="btn danger" onclick="ae130DeleteLeg('${l.id}')">Remove</button></div>`}).join('');
+ const routeOptions=routes.flatMap(r=>[{id:r.id,dir:'out',from:r.from,to:r.to,label:`${r.from} → ${r.to} · Outbound`},{id:r.id,dir:'return',from:r.to,to:r.from,label:`${r.to} → ${r.from} · Return`}].map(x=>`<option value="${esc(x.id)}|${x.dir}">${x.label} · ${Number(r.frequency)||0}×/week</option>`)).join('');
  openModal(`<button class="btn close" onclick="closeModal()">✕</button><div class="eyebrow">FLIGHT OPERATIONS · INDIVIDUAL LEGS</div><h2>${esc(ae121Registration(ac))} · Leg scheduler</h2>
  <p class="sub">Schedule this aircraft only on routes already opened in Network. Each scheduled leg references an existing route; create a route in Network before adding it to an aircraft rotation.</p>
  <div class="formgrid">
  <div class="field"><label>Operating day</label><select id="ae130Day">${days.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select></div>
  <div class="field"><label>Departure time (local)</label><input id="ae130Dep" type="time" value="08:00"></div>
- <div class="field" style="grid-column:1/-1"><label>Opened network route</label><select id="ae132Route" ${routes.length?'':'disabled'}>${routeOptions||'<option value="">No routes opened — open a route in Network first</option>'}</select></div>
+ <div class="field" style="grid-column:1/-1"><label>Opened route · direction</label><select id="ae132Route" ${routes.length?'':'disabled'}>${routeOptions||'<option value="">No routes opened — open a route in Network first</option>'}</select></div>
  </div>
- <div id="ae130LegCheck" class="notice">${routes.length?'Choose an opened route and departure time.':'No opened routes are available for scheduling.'}</div>
+ <div id="ae130LegCheck" class="notice">${routes.length?'Choose an opened route direction (outbound or return) and departure time.':'No opened routes are available for scheduling.'}</div>
  <button class="btn primary bigbutton" ${routes.length?'':'disabled'} onclick="ae130AddLeg('${ac.id}')">＋ Add flight leg</button>
  <div class="section card"><div class="sectionhead"><h2>Weekly aircraft rotation</h2><span>${state.aircraftLegs.filter(l=>l.aircraft===ac.id).length} legs</span></div>${legRows||'<div class="empty">No individual legs scheduled yet.</div>'}</div>
  <div class="notice">Aircraft location, route continuity, range and minimum turnaround are validated against the selected opened route.</div>`);
 }
 function ae130AddLeg(id){
- const route=(state.routes||[]).find(r=>r.id===$('#ae132Route')?.value);if(!route)return toast('Select a route already opened in Network.');const leg={id:'LEG-'+Date.now(),aircraft:id,routeId:route.id,day:Number($('#ae130Day').value),dep:$('#ae130Dep').value,from:route.from,to:route.to};
+ const selection=$('#ae132Route')?.value||'';const split=selection.lastIndexOf('|');const routeId=split>=0?selection.slice(0,split):selection;const direction=split>=0?selection.slice(split+1):'out';const route=(state.routes||[]).find(r=>String(r.id)===routeId);if(!route)return toast('Select a route already opened in Network.');const returning=direction==='return';const leg={id:'LEG-'+Date.now(),aircraft:id,routeId:route.id,routeDirection:returning?'return':'out',day:Number($('#ae130Day').value),dep:$('#ae130Dep').value,from:returning?route.to:route.from,to:returning?route.from:route.to};
  const block=ae130LegDuration(leg.from,leg.to,id);if(!block)return toast('Unable to calculate this flight.');
  const [hh,mm]=leg.dep.split(':').map(Number);leg.depMin=hh*60+mm;leg.blockMin=block;leg.arrMin=leg.depMin+block;
  const error=ae130ValidateLeg(leg);if(error){$('#ae130LegCheck').textContent=error;return toast(error)}
