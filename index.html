@@ -1142,7 +1142,7 @@ createConnection=function(){
 };
 
 
-/* AIRLINE EMPIRE v0.12.2 — editable aircraft registrations */
+/* AIRLINE EMPIRE v0.12.3 — editable aircraft registrations */
 const ae112FleetBase=fleet;
 fleet=function(v){
  ae112FleetBase(v);
@@ -1172,7 +1172,7 @@ function ae112SaveRegistration(id){
 }
 
 
-/* AIRLINE EMPIRE v0.12.2 */
+/* AIRLINE EMPIRE v0.12.3 */
 if(state){
  state.orders=state.orders||[];
  state.settings=state.settings||{};
@@ -1290,7 +1290,7 @@ const v012MoreBase=more;
 more=function(v){v012MoreBase(v);v012FleetExtras(v)};
 
 
-/* AIRLINE EMPIRE v0.12.2 — fleet identity, schedule visualisation, cabin detail */
+/* AIRLINE EMPIRE v0.12.3 — fleet identity, schedule visualisation, cabin detail */
 function ae121Duration(hours){
  const total=Math.max(0,Math.round((Number(hours)||0)*60));
  const h=Math.floor(total/60),m=total%60;
@@ -1396,5 +1396,213 @@ function aircraftSchedule(id){
  <div class="section"><h2>Daily rotation detail</h2>${dayBlocks}</div>
  <div class="notice">This is an indicative rotation visualisation generated from assigned route frequency, preferred departure time and turnaround targets. It is not a validated operational dispatch schedule or airport-slot approval.</div><button class="btn primary bigbutton" onclick="closeModal()">Close schedule</button>`);
 }
+
+
+/* AIRLINE EMPIRE v0.12.3 — hourly aircraft timeline, robust hub connections, STD/STA */
+function ae123Minutes(time){
+ const m=String(time||'08:00').match(/^(\d{1,2}):(\d{2})$/);
+ return m?Number(m[1])*60+Number(m[2]):480;
+}
+function ae123Clock(mins){
+ const n=((Math.round(mins)%1440)+1440)%1440;
+ return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+}
+function ae123FlightBlock(r){
+ const a=acBy(r?.aircraft),t=a&&type(a.type);
+ if(!t||!airport(r?.from)||!airport(r?.to))return null;
+ return routeDist(r)/Math.max(1,t.speed)*60+35;
+}
+function ae123Arrival(r){
+ const block=ae123FlightBlock(r);
+ if(block===null)return '—';
+ const dep=ae123Minutes(r.departure),arr=dep+block;
+ return ae123Clock(arr)+(arr>=1440?' (+1 day)':'');
+}
+function ae123FlightTiming(r){
+ const block=ae123FlightBlock(r);
+ if(block===null)return null;
+ const dep=ae123Minutes(r.departure),arr=dep+block;
+ return {dep,arr,block,depText:ae123Clock(dep),arrText:ae123Clock(arr),dayOffset:Math.floor(arr/1440)};
+}
+function ae123HubConnectionDesk(){
+ state.connections=state.connections||[];
+ const routes=state.routes||[],hub=state.base;
+ const inbound=routes.filter(r=>r.to===hub);
+ const outbound=routes.filter(r=>r.from===hub);
+ const opt=r=>`<option value="${esc(r.id)}">${esc(r.from)} → ${esc(r.to)} · ${esc(r.flightNo||r.id)} · ${r.departure||'08:00'}–${ae123Arrival(r)}</option>`;
+ const saved=state.connections.map(c=>{
+  const a=routes.find(r=>r.id===c.leg1),b=routes.find(r=>r.id===c.leg2);
+  const ta=a&&ae123FlightTiming(a),tb=b&&ae123FlightTiming(b);
+  return `<div class="row"><div><b>${esc(a?.from||'?')} → ${esc(hub)} → ${esc(b?.to||'?')}</b><small>${ta?`${ta.depText}–${ta.arrText}`:'Times unavailable'} · ${tb?`${tb.depText}–${tb.arrText}`:'Times unavailable'} · ${c.seats||0} protected seats/day · ${c.bufferMinutes??'—'} min transfer</small></div><span class="tag ${c.active?'green':'amber'}">${c.active?'Active':'Paused'}</span></div>`;
+ }).join('');
+ const aircraft=state.aircraft||[];
+ const destinations=(typeof AIRPORTS!=='undefined'?AIRPORTS:[]).filter(a=>a.code!==hub);
+ openModal(`<button class="btn close" onclick="closeModal()">✕</button>
+ <div class="eyebrow">NETWORK REVENUE · HUB CONNECTIONS</div><h2>Build a connecting itinerary</h2>
+ <p class="sub">Home hub: <b>${esc(hub)}</b>. Leg one must arrive at ${esc(hub)}; leg two must depart from ${esc(hub)}.</p>
+ <div class="formgrid">
+  <div class="field"><label>First leg · inbound to ${esc(hub)}</label><select id="conLeg1" onchange="ae123ConnectionFirstChanged()">${inbound.map(opt).join('')||'<option value="">No inbound flights to home hub</option>'}</select></div>
+  <div class="field"><label>Second leg · outbound from ${esc(hub)}</label><select id="conLeg2" onchange="ae123ConnectionPreview()"><option value="">Select an inbound flight first</option></select></div>
+  <div class="field"><label>Protected seats per day</label><input id="conSeats" type="number" min="1" max="100" value="8"></div>
+  <div class="field"><label>Minimum connection time (minutes)</label><input id="conTransfer" type="number" min="30" max="360" value="75"></div>
+ </div>
+ <div id="conLegPreview" class="notice">Select an inbound flight to ${esc(hub)}. The onward list will show only flights leaving ${esc(hub)}.</div>
+ <div class="section card"><div class="sectionhead"><h2>Missing onward service</h2><span>Optional route creation</span></div>
+  <p class="sub">If no suitable outbound route exists, create one from ${esc(hub)}.</p>
+  <div class="formgrid">
+   <div class="field"><label>Destination</label><select id="conNewTo">${destinations.map(a=>`<option value="${a.code}">${a.code} · ${esc(a.name)}</option>`).join('')}</select></div>
+   <div class="field"><label>Aircraft</label><select id="conNewAircraft">${aircraft.map(a=>`<option value="${esc(a.id)}">${esc(ae121Registration(a))} · ${esc(type(a.type)?.name||a.type)}</option>`).join('')}</select></div>
+   <div class="field"><label>Departure from hub</label><input id="conNewDeparture" type="time" value="12:00"></div>
+   <div class="field"><label>Weekly round trips</label><input id="conNewFreq" type="number" min="1" max="21" value="3"></div>
+  </div>
+  <button class="btn" onclick="ae123CreateOnwardRoute()">＋ Create onward flight</button>
+ </div>
+ <button class="btn primary bigbutton" onclick="ae123CreateConnection()">Create protected itinerary</button>
+ <div class="section">${saved||'<div class="empty">No protected connections created.</div>'}</div>
+ <div class="notice">Connection feasibility uses estimated arrival time, onward departure time and minimum transfer minutes. It also checks that both legs have aircraft assigned.</div>`);
+ ae123ConnectionFirstChanged();
+}
+function ae123ConnectionFirstChanged(){
+ const hub=state.base,a=state.routes.find(r=>r.id===$('#conLeg1')?.value),sel=$('#conLeg2');
+ if(!sel)return;
+ const candidates=(state.routes||[]).filter(r=>a&&r.id!==a.id&&r.from===hub&&a.to===hub);
+ const old=sel.value;
+ sel.innerHTML=candidates.map(r=>`<option value="${esc(r.id)}">${esc(r.from)} → ${esc(r.to)} · ${esc(r.flightNo||r.id)} · ${r.departure||'08:00'}–${ae123Arrival(r)}</option>`).join('')||'<option value="">No outbound flight from home hub</option>';
+ if(candidates.some(r=>r.id===old))sel.value=old;
+ ae123ConnectionPreview();
+}
+function ae123ConnectionPreview(){
+ const a=state.routes.find(r=>r.id===$('#conLeg1')?.value),b=state.routes.find(r=>r.id===$('#conLeg2')?.value),p=$('#conLegPreview');
+ if(!p)return;
+ if(!a){p.textContent=`No route currently arrives at ${state.base}. Create an inbound route first.`;return;}
+ if(a.to!==state.base){p.textContent=`Invalid first leg: it must arrive at ${state.base}.`;return;}
+ if(!b){p.textContent=`No outbound route from ${state.base} is selected. Create an onward flight below.`;return;}
+ const ta=ae123FlightTiming(a),tb=ae123FlightTiming(b);
+ if(!ta||!tb){p.textContent='Assign aircraft to both flights to calculate arrival and transfer times.';return;}
+ let secondDep=tb.dep;while(secondDep<ta.arr)secondDep+=1440;
+ const buffer=Math.round(secondDep-ta.arr),minimum=Number($('#conTransfer')?.value)||75;
+ p.textContent=`${a.from} ${ta.depText} → ${a.to} ${ta.arrText}; onward ${b.from} ${ae123Clock(secondDep)} → ${b.to} ${ae123Clock(secondDep+tb.block)}. Transfer: ${buffer} min. ${buffer>=minimum?'Connection time is sufficient.':'Connection time is too short.'}`;
+}
+function ae123CreateOnwardRoute(){
+ const a=state.routes.find(r=>r.id===$('#conLeg1')?.value),to=$('#conNewTo')?.value,ac=acBy($('#conNewAircraft')?.value);
+ if(!a||a.to!==state.base)return toast(`Select a first leg arriving at ${state.base}.`);
+ if(!to||to===state.base)return toast('Choose a destination different from the home hub.');
+ if(!ac)return toast('Select an aircraft for the onward flight.');
+ const d=routeDist({from:state.base,to}),t=type(ac.type);
+ if(d>t.range)return toast(`${ae121Registration(ac)} does not have enough range for ${state.base}–${to}.`);
+ if(state.routes.some(r=>r.from===state.base&&r.to===to))return toast('That outbound route already exists. Select it in the second-leg list.');
+ const r={id:'R'+Date.now(),from:state.base,to,aircraft:ac.id,frequency:clamp(Math.floor(Number($('#conNewFreq')?.value)||1),1,21),fare:125,bizFare:350,departure:$('#conNewDeparture')?.value||'12:00',days:[1,2,3,4,5,6,0],turnaround:45,slotStatus:'Requested',created:state.day,connectionCreated:true};
+ state.routes.push(r);save();connectionDesk();toast(`Onward flight ${r.from}–${r.to} created`);
+}
+function ae123CreateConnection(){
+ const a=state.routes.find(r=>r.id===$('#conLeg1')?.value),b=state.routes.find(r=>r.id===$('#conLeg2')?.value);
+ if(!a||!b)return toast('Select both flight legs.');
+ if(a.to!==state.base)return toast(`First leg must arrive at home hub ${state.base}.`);
+ if(b.from!==state.base)return toast(`Second leg must depart from home hub ${state.base}.`);
+ if(a.id===b.id)return toast('Choose two different flights.');
+ const aa=acBy(a.aircraft),bb=acBy(b.aircraft);
+ if(!aa||!bb)return toast('Assign aircraft to both flights first.');
+ const ta=ae123FlightTiming(a),tb=ae123FlightTiming(b);
+ if(!ta||!tb)return toast('Unable to calculate flight times. Check aircraft and airport data.');
+ let onward=tb.dep;while(onward<ta.arr)onward+=1440;
+ const buffer=Math.floor(onward-ta.arr),minimum=clamp(Number($('#conTransfer')?.value)||75,30,360);
+ if(buffer<minimum)return toast(`Insufficient connection time: ${buffer} min available; ${minimum} min required.`);
+ const seats=clamp(Math.floor(Number($('#conSeats')?.value)||8),1,100);
+ state.connections=state.connections||[];
+ if(state.connections.some(c=>c.leg1===a.id&&c.leg2===b.id))return toast('This protected itinerary already exists.');
+ state.connections.push({id:'C'+Date.now(),leg1:a.id,leg2:b.id,hub:state.base,seats,transfer:minimum,bufferMinutes:buffer,active:true,booked:0,misconnects:0,completed:0,timetableProtected:true});
+ log(`Protected connection ${a.from}–${state.base}–${b.to} created; ${buffer} min transfer.`,'good');
+ save();connectionDesk();toast('Protected connection created');
+}
+connectionDesk=ae123HubConnectionDesk;
+createConnection=ae123CreateConnection;
+
+// Rebuild aircraft rotation from scheduled weekdays and render a true 00:00–24:00 timeline.
+function aircraftSchedule(id){
+ const ac=acBy(id);if(!ac)return;const t=type(ac.type);
+ const start=state.simDate||`${state.year}-${String(state.month).padStart(2,'0')}-${String(state.day).padStart(2,'0')}`;
+ const days=Array.from({length:7},(_,i)=>dateAddV5(start,i));
+ const routes=(state.routes||[]).filter(r=>r.aircraft===id);
+ const events=[];
+ for(const r of routes){
+  const block=ae123FlightBlock(r);if(block===null)continue;
+  const dep=ae123Minutes(r.departure),weekdayDays=r.days||[1,2,3,4,5,6,0];
+  for(let i=0;i<7;i++){
+   const dt=new Date(days[i]+'T12:00:00'),weekday=dt.getDay();
+   if(!weekdayDays.includes(weekday))continue;
+   events.push({date:days[i],from:r.from,to:r.to,dep,arr:dep+block,block,route:r,kind:'Outbound'});
+   const retDep=dep+block+(Number(r.turnaround)||45);
+   events.push({date:days[i],from:r.to,to:r.from,dep:retDep,arr:retDep+block,block,route:r,kind:'Return'});
+  }
+ }
+ events.sort((a,b)=>(a.date.localeCompare(b.date)||a.dep-b.dep));
+ const hourLabels=Array.from({length:25},(_,i)=>`<span style="position:absolute;left:${i/24*100}%;transform:translateX(-50%);font-size:10px;color:var(--muted)">${String(i).padStart(2,'0')}</span>`).join('');
+ const hourGrid=`<div style="position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0,transparent calc(4.166666% - 1px),var(--line) calc(4.166666% - 1px),var(--line) 4.166666%);pointer-events:none"></div>`;
+ const timeline=days.map(date=>{
+  const ev=events.filter(e=>e.date===date);
+  const bars=ev.map(e=>{
+   const left=Math.max(0,Math.min(100,e.dep/1440*100)),width=Math.max(.6,Math.min(100-left,(e.arr-e.dep)/1440*100));
+   const label=`${e.from}–${e.to} ${ae123Clock(e.dep)}–${ae123Clock(e.arr)}${e.arr>=1440?' +1d':''}`;
+   return `<div title="${esc(label)}" style="position:absolute;left:${left}%;width:${width}%;top:${e.kind==='Outbound'?'4px':'25px'};height:17px;border-radius:4px;background:${e.kind==='Outbound'?'linear-gradient(90deg,#23b9c9,#4288ed)':'linear-gradient(90deg,#9673dc,#b18be8)'};overflow:hidden;white-space:nowrap;font-size:9px;line-height:17px;padding-left:3px;color:#fff">${esc(e.from)}–${esc(e.to)}</div>`;
+  }).join('');
+  return `<div style="display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;align-items:start;margin:12px 0"><b style="font-size:12px;padding-top:10px">${date.slice(5)}</b><div><div style="position:relative;height:48px;border-bottom:1px solid var(--line)">${hourGrid}${bars}</div><div style="position:relative;height:15px;margin-top:3px">${hourLabels}</div></div></div>`;
+ }).join('');
+ const rows=events.map(e=>`<tr><td>${e.date}</td><td>${ae123Clock(e.dep)}</td><td>${ae123Clock(e.arr)}${e.arr>=1440?' (+1d)':''}</td><td>${e.from} → ${e.to}</td><td>${e.route.flightNo||'—'}</td><td>${ae121Duration(e.block/60)}</td></tr>`).join('');
+ const total=events.reduce((s,e)=>s+e.block,0);
+ const connections=(state.connections||[]).filter(c=>{const a=routes.find(r=>r.id===c.leg1),b=routes.find(r=>r.id===c.leg2);return a&&b&&(a.aircraft===id||b.aircraft===id)});
+ const connectionRows=connections.map(c=>{const a=state.routes.find(r=>r.id===c.leg1),b=state.routes.find(r=>r.id===c.leg2),ta=a&&ae123FlightTiming(a),tb=b&&ae123FlightTiming(b);return `<tr><td>${a?.from||'?'} → ${c.hub} → ${b?.to||'?'}</td><td>${ta?.depText||'—'}–${ta?.arrText||'—'}</td><td>${tb?.depText||'—'}–${tb?.arrText||'—'}</td><td>${c.bufferMinutes??'—'} min</td><td><span class="tag ${c.active?'green':'amber'}">${c.active?'Active':'Paused'}</span></td></tr>`}).join('');
+ openModal(`<button class="btn close" onclick="closeModal()">✕</button><div class="eyebrow">FLEET ROTATION · HOURLY TIMELINE</div><h2>${esc(ae121Registration(ac))} · ${esc(t?.name||ac.type)}</h2>
+ <p class="sub">${routes.length} assigned routes · ${num(ac.hours)} accumulated hours · ${num(ac.cycles)} cycles</p>
+ <div class="grid">${metric('Scheduled sectors',events.length,'Outbound and return legs')}${metric('Weekly block time',ae121Duration(total/60),'Scheduled flying time')}${metric('Assigned routes',routes.length,'Aircraft allocation')}${metric('Condition',`${Math.round(ac.condition||100)}%`,'Technical index')}</div>
+ <div class="section card"><div class="sectionhead"><h2>Seven-day schedule · 00:00–24:00</h2><span>Local time</span></div>
+ <div class="row" style="gap:14px"><small><span style="display:inline-block;width:10px;height:10px;background:#23b9c9;border-radius:3px"></span> Outbound</small><small><span style="display:inline-block;width:10px;height:10px;background:#9673dc;border-radius:3px"></span> Return</small></div>
+ <div style="display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;margin:12px 0"><span></span><div style="position:relative;height:15px">${hourLabels}</div></div>${timeline}
+ <div class="notice">The horizontal axis is the full 24-hour day, divided into hourly intervals. Bars show departure-to-arrival block time. Return sectors are shown separately.</div></div>
+ <div class="section card"><div class="sectionhead"><h2>Flight-by-flight rotation</h2></div><div class="tablewrap"><table class="tbl"><thead><tr><th>DATE</th><th>STD</th><th>STA</th><th>SECTOR</th><th>FLIGHT</th><th>BLOCK</th></tr></thead><tbody>${rows||'<tr><td colspan="6">No scheduled sectors in this seven-day period.</td></tr>'}</tbody></table></div></div>
+ <div class="section card"><div class="sectionhead"><h2>Protected connecting itineraries</h2><span>Linked flight legs</span></div><div class="tablewrap"><table class="tbl"><thead><tr><th>JOURNEY</th><th>INBOUND</th><th>OUTBOUND</th><th>TRANSFER</th><th>STATUS</th></tr></thead><tbody>${connectionRows||'<tr><td colspan="5">No protected connections use this aircraft.</td></tr>'}</tbody></table></div><button class="btn" onclick="connectionDesk()">Manage connections</button></div>
+ <button class="btn primary bigbutton" onclick="closeModal()">Close schedule</button>`);
+}
+
+// Add arrival-time columns wherever route departure times are shown in route/slot tables.
+const ae123OldSlotDesk=slotDesk;
+slotDesk=function(){
+ ae123OldSlotDesk();
+ const modal=document.querySelector('.modal');if(!modal)return;
+ const table=modal.querySelector('table.tbl');if(!table)return;
+ const head=table.querySelector('thead tr');if(head&&!head.querySelector('[data-ae123-arrival]')){
+  const th=document.createElement('th');th.dataset.ae123Arrival='1';th.textContent='EST. ARRIVAL';head.insertBefore(th,head.children[2]||null);
+  table.querySelectorAll('tbody tr').forEach((tr,i)=>{const r=(state.routes||[])[i];const td=document.createElement('td');td.textContent=r?ae123Arrival(r):'—';tr.insertBefore(td,tr.children[2]||null)});
+ }
+};
+const ae123OldTimetableEditor=typeof timetableEditor==='function'?timetableEditor:null;
+if(ae123OldTimetableEditor){
+ timetableEditor=function(...args){
+  const out=ae123OldTimetableEditor.apply(this,args);
+  const modal=document.querySelector('.modal'),table=modal?.querySelector('table.tbl');
+  if(table){const h=table.querySelector('thead tr');if(h&&!h.querySelector('[data-ae123-arrival]')){const th=document.createElement('th');th.dataset.ae123Arrival='1';th.textContent='EST. ARRIVAL';h.insertBefore(th,h.children[3]||null);table.querySelectorAll('tbody tr').forEach((tr,i)=>{const r=state.routes[i],td=document.createElement('td');td.textContent=r?ae123Arrival(r):'—';tr.insertBefore(td,tr.children[3]||null)})}}
+  return out;
+ };
+}
+
+// Dispatch board now shows estimated arrival next to the recorded departure.
+const ae123OpsBase=ops;
+ops=function(v){
+ ae123OpsBase(v);
+ const tables=v.querySelectorAll('table.tbl');
+ tables.forEach(table=>{
+  const headers=[...table.querySelectorAll('thead th')];
+  const std=headers.findIndex(th=>/STD|DEPARTURE/i.test(th.textContent));
+  if(std<0||table.querySelector('[data-ae123-arrival]'))return;
+  const th=document.createElement('th');th.dataset.ae123Arrival='1';th.textContent='STA';
+  headers[std].after(th);
+  table.querySelectorAll('tbody tr').forEach(tr=>{
+   const cells=tr.querySelectorAll('td'),sector=cells[1]?.textContent?.trim()||'';
+   const [from,to]=sector.split(/[–-]/).map(x=>x.trim());
+   const route=(state.routes||[]).find(r=>r.from===from&&r.to===to);
+   const td=document.createElement('td');td.textContent=route?ae123Arrival(route):'—';
+   cells[std]?.after(td);
+  });
+ });
+};
 
 </script></body></html>
