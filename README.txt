@@ -70,3 +70,9 @@ VERSION 0.14.0 — UNIFIED AIRLINE MANAGEMENT UPDATE
 - Aircraft procurement now supports detailed specifications and initial cabin/equipment selections.
 - Aircraft cabin editor includes a schematic visual seat map, seat mix, pitch/width, galleys, lavatories, crew rest, equipment and passenger comfort amenities.
 - Simulation and technical values are illustrative game mechanics, not real-world operational or airworthiness data.
+
+
+VERSION 0.14.1 — FLIGHT OPERATION & REVENUE FIX
+- Manually confirming a flight as Departed or Arrived now records it as operated and posts passenger revenue and operating cost.
+- Flight accounting is idempotent per flight and operating date, preventing duplicate revenue when the day is processed afterwards.
+- Route lookup falls back to matching the leg's airport pair when imported schedules have a missing or stale route ID.
