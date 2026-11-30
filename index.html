@@ -1142,7 +1142,7 @@ createConnection=function(){
 };
 
 
-/* AIRLINE EMPIRE v0.12.3 — editable aircraft registrations */
+/* AIRLINE EMPIRE v0.13.0 — editable aircraft registrations */
 const ae112FleetBase=fleet;
 fleet=function(v){
  ae112FleetBase(v);
@@ -1172,7 +1172,7 @@ function ae112SaveRegistration(id){
 }
 
 
-/* AIRLINE EMPIRE v0.12.3 */
+/* AIRLINE EMPIRE v0.13.0 */
 if(state){
  state.orders=state.orders||[];
  state.settings=state.settings||{};
@@ -1290,7 +1290,7 @@ const v012MoreBase=more;
 more=function(v){v012MoreBase(v);v012FleetExtras(v)};
 
 
-/* AIRLINE EMPIRE v0.12.3 — fleet identity, schedule visualisation, cabin detail */
+/* AIRLINE EMPIRE v0.13.0 — fleet identity, schedule visualisation, cabin detail */
 function ae121Duration(hours){
  const total=Math.max(0,Math.round((Number(hours)||0)*60));
  const h=Math.floor(total/60),m=total%60;
@@ -1398,7 +1398,7 @@ function aircraftSchedule(id){
 }
 
 
-/* AIRLINE EMPIRE v0.12.3 — hourly aircraft timeline, robust hub connections, STD/STA */
+/* AIRLINE EMPIRE v0.13.0 — hourly aircraft timeline, robust hub connections, STD/STA */
 function ae123Minutes(time){
  const m=String(time||'08:00').match(/^(\d{1,2}):(\d{2})$/);
  return m?Number(m[1])*60+Number(m[2]):480;
@@ -1603,6 +1603,185 @@ ops=function(v){
    cells[std]?.after(td);
   });
  });
+};
+
+
+/* AIRLINE EMPIRE v0.13.0 — leg-level planning, passenger demand, market, FX, marketing & loyalty */
+function ae130Init(){
+ state.aircraftLegs=state.aircraftLegs||[];
+ state.marketing=state.marketing||{brand:0,digital:0,route:0,spend:0};
+ state.loyalty=state.loyalty||{enabled:true,earnRate:1,tiers:[{name:'Blue',threshold:0,multiplier:1},{name:'Silver',threshold:25000,multiplier:1.2},{name:'Gold',threshold:100000,multiplier:1.5},{name:'Platinum',threshold:300000,multiplier:2}],members:0,pointsIssued:0};
+ state.fx=state.fx||{currency:'USD'};
+ state.usedMarket=state.usedMarket||[];
+ state.aircraft.forEach(a=>{
+  const opts=engineOptions(a.type);
+  if(!opts.some(e=>e[0]===a.engine))a.engine=opts[0][0];
+ });
+ if(!state.usedMarket.length){
+  const year=Number(state.year)||2026;
+  TYPES.filter(t=>!t.retiredFrom||year<=t.retiredFrom+8).slice(0,28).forEach((t,i)=>{
+   const age=Math.max(1,Math.min(24,year-(t.availableFrom||Math.max(1990,year-12))-2));
+   state.usedMarket.push({id:'USED-'+t.id+'-'+String(i+1).padStart(2,'0'),type:t.id,age,condition:Math.max(58,97-age*1.35),cycles:age*1250,price:Math.round(t.price*Math.max(.18,.88-age*.035)),available:true});
+  });
+ }
+}
+function ae130FmtTime(min){min=((Math.round(min)%1440)+1440)%1440;return String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0')}
+function ae130LegDuration(from,to,aircraftId){
+ const ac=acBy(aircraftId),t=ac&&type(ac.type),d=routeDist({from,to});
+ if(!t||!Number.isFinite(d))return null;
+ return Math.ceil((d/Math.max(1,t.speed)*60+35)/5)*5;
+}
+function ae130LegsForAircraft(id,day){
+ return (state.aircraftLegs||[]).filter(l=>l.aircraft===id&&l.day===day).sort((a,b)=>a.dep.localeCompare(b.dep));
+}
+function ae130ValidateLeg(leg){
+ if(!acBy(leg.aircraft))return 'Select an aircraft.';
+ if(leg.from===leg.to)return 'Departure and arrival airports must differ.';
+ if(!airport(leg.from)||!airport(leg.to))return 'Select valid airports.';
+ const d=routeDist(leg),t=type(acBy(leg.aircraft).type);
+ if(d>t.range)return `${t.name} cannot operate this sector within its nominal range.`;
+ const dep=Number(leg.dep.split(':')[0])*60+Number(leg.dep.split(':')[1]);
+ const block=ae130LegDuration(leg.from,leg.to,leg.aircraft);
+ const existing=ae130LegsForAircraft(leg.aircraft,leg.day);
+ const before=existing.filter(x=>Number(x.arrMin)<=dep).sort((a,b)=>b.arrMin-a.arrMin)[0];
+ const after=existing.filter(x=>Number(x.depMin)>=dep).sort((a,b)=>a.depMin-b.depMin)[0];
+ if(before){
+  if(before.to!==leg.from)return `Aircraft is at ${before.to} after its previous leg, not ${leg.from}.`;
+  if(dep<before.arrMin+40)return 'Allow at least 40 minutes for turnaround after the previous arrival.';
+ }else if(leg.from!==state.base&&!existing.some(x=>x.to===leg.from&&x.arrMin+40<=dep)){
+  return `No earlier leg positions this aircraft at ${leg.from}. Start at ${state.base} or add an earlier positioning flight.`;
+ }
+ const arr=dep+block;
+ if(after){
+  if(leg.to!==after.from)return `The next leg departs ${after.from}; this leg must arrive there.`;
+  if(arr+40>after.depMin)return 'The flight leaves insufficient turnaround time before the next leg.';
+ }
+ return '';
+}
+function ae130OpenLegScheduler(id){
+ ae130Init();
+ const ac=acBy(id)||state.aircraft[0];
+ if(!ac){toast('Acquire an aircraft first');return}
+ const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ const airports=AIRPORTS.slice().sort((a,b)=>a.code.localeCompare(b.code));
+ const legRows=state.aircraftLegs.filter(l=>l.aircraft===ac.id).sort((a,b)=>a.day-b.day||a.dep.localeCompare(b.dep)).map(l=>`<div class="row"><div><b>${days[l.day]} · ${l.from} → ${l.to}</b><small>${l.dep}–${ae130FmtTime(l.arrMin)} · ${l.flightNo||'Unnumbered'} · ${l.blockMin} min block</small></div><button class="btn danger" onclick="ae130DeleteLeg('${l.id}')">Remove</button></div>`).join('');
+ openModal(`<button class="btn close" onclick="closeModal()">✕</button><div class="eyebrow">FLIGHT OPERATIONS · INDIVIDUAL LEGS</div><h2>${esc(ae121Registration(ac))} · Leg scheduler</h2>
+ <p class="sub">Build the aircraft's weekly rotation one sector at a time. Later legs may start away from base only when an earlier leg has positioned the aircraft there.</p>
+ <div class="formgrid">
+ <div class="field"><label>Operating day</label><select id="ae130Day">${days.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select></div>
+ <div class="field"><label>Departure time (local)</label><input id="ae130Dep" type="time" value="08:00"></div>
+ <div class="field"><label>Origin</label><select id="ae130From">${airports.map(a=>`<option value="${a.code}" ${a.code===state.base?'selected':''}>${a.code} · ${esc(a.name)}</option>`).join('')}</select></div>
+ <div class="field"><label>Destination</label><select id="ae130To">${airports.filter(a=>a.code!==state.base).map(a=>`<option value="${a.code}">${a.code} · ${esc(a.name)}</option>`).join('')}</select></div>
+ <div class="field"><label>Flight number (optional)</label><input id="ae130No" maxlength="8" placeholder="${state.code}123"></div>
+ </div>
+ <div id="ae130LegCheck" class="notice">Estimated block time will be calculated when the leg is added.</div>
+ <button class="btn primary bigbutton" onclick="ae130AddLeg('${ac.id}')">＋ Add flight leg</button>
+ <div class="section card"><div class="sectionhead"><h2>Weekly aircraft rotation</h2><span>${state.aircraftLegs.filter(l=>l.aircraft===ac.id).length} legs</span></div>${legRows||'<div class="empty">No individual legs scheduled yet.</div>'}</div>
+ <div class="notice">The scheduler validates aircraft location, route continuity, range and a 40-minute minimum turnaround. This is a planning schedule; the existing route-level demand simulator is not yet fully replaced by individual-leg dispatch.</div>`);
+}
+function ae130AddLeg(id){
+ const leg={id:'LEG-'+Date.now(),aircraft:id,day:Number($('#ae130Day').value),dep:$('#ae130Dep').value,from:$('#ae130From').value,to:$('#ae130To').value,flightNo:($('#ae130No').value||'').trim().toUpperCase()};
+ const block=ae130LegDuration(leg.from,leg.to,id);if(!block)return toast('Unable to calculate this flight.');
+ const [hh,mm]=leg.dep.split(':').map(Number);leg.depMin=hh*60+mm;leg.blockMin=block;leg.arrMin=leg.depMin+block;
+ const error=ae130ValidateLeg(leg);if(error){$('#ae130LegCheck').textContent=error;return toast(error)}
+ state.aircraftLegs.push(leg);save();ae130OpenLegScheduler(id);toast('Flight leg added');
+}
+function ae130DeleteLeg(id){state.aircraftLegs=state.aircraftLegs.filter(l=>l.id!==id);save();render();toast('Flight leg removed')}
+function ae130SchedulePage(v){
+ ae130Init();
+ const aircraft=state.aircraft;
+ const selected=aircraft[0]?.id||'';
+ v.innerHTML=head('FLIGHT OPERATIONS','Individual flight-leg scheduler','Build multi-sector rotations such as MXP–LHR–DUB–DUB–LHR–MXP.')+
+ `<div class="actions"><select id="ae130Aircraft" onchange="ae130DrawSchedule()">${aircraft.map(a=>`<option value="${a.id}">${esc(ae121Registration(a))} · ${esc(type(a.type).name)}</option>`).join('')}</select><button class="btn primary" onclick="ae130OpenLegScheduler($('#ae130Aircraft').value)">＋ Manage individual legs</button></div><div id="ae130ScheduleView"></div>`;
+ ae130DrawSchedule();
+}
+function ae130DrawSchedule(){
+ const id=$('#ae130Aircraft')?.value,box=$('#ae130ScheduleView');if(!box)return;
+ const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],legs=state.aircraftLegs.filter(l=>l.aircraft===id);
+ const rows=days.map((d,day)=>{
+  const arr=legs.filter(l=>l.day===day).sort((a,b)=>a.depMin-b.depMin);
+  const bars=arr.map(l=>`<div class="row"><div><b>${l.from} → ${l.to}</b><small>${l.dep}–${ae130FmtTime(l.arrMin)} · ${l.flightNo||'—'} · ${l.blockMin} min</small></div><span class="tag green">${l.blockMin}m</span></div>`).join('');
+  const ticks=Array.from({length:25},(_,i)=>`<span style="position:absolute;left:${i/24*100}%;font-size:9px;color:var(--muted);transform:translateX(-50%)">${String(i).padStart(2,'0')}</span>`).join('');
+  const grid=`<div style="position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0,transparent calc(4.1667% - 1px),var(--line) calc(4.1667% - 1px),var(--line) 4.1667%);pointer-events:none"></div>`;
+  const blocks=arr.map(l=>`<div title="${l.from}–${l.to} ${l.dep}" style="position:absolute;left:${l.depMin/1440*100}%;width:${Math.max(1,l.blockMin/1440*100)}%;top:4px;height:17px;background:#279fb9;border-radius:4px"></div>`).join('');
+  return `<div class="card section"><div class="sectionhead"><h2>${d}</h2><span>${arr.length} sectors</span></div><div style="position:relative;height:24px">${ticks}</div><div style="height:28px;position:relative;border-bottom:1px solid var(--line)">${grid}${blocks}</div>${bars||'<small class="sub">No sectors scheduled</small>'}</div>`;
+ }).join('');
+ box.innerHTML=legs.length?rows:'<div class="card empty">No individual flight legs yet. Add the first departure from your base, then build onward sectors in sequence.</div>';
+}
+function ae130CommercialPage(v){
+ ae130Init();
+ const cur=state.fx.currency||'USD',rates={USD:1,EUR:.92,GBP:.79,CHF:.88,MAD:10.0,AED:3.67};
+ const fmt=n=>new Intl.NumberFormat(undefined,{style:'currency',currency:cur,maximumFractionDigits:0}).format((Number(n)||0)*rates[cur]);
+ const m=state.marketing,l=state.loyalty;
+ v.innerHTML=head('COMMERCIAL STRATEGY','Marketing & loyalty','Build demand through marketing investment, customer retention and a tiered loyalty programme.')+
+ `<div class="section card"><div class="sectionhead"><h2>Reporting currency</h2><span>Accounting base: USD</span></div><div class="field"><label>Display currency</label><select id="ae130Currency" onchange="ae130SetCurrency(this.value)">${Object.keys(rates).map(c=>`<option ${c===cur?'selected':''}>${c}</option>`).join('')}</select></div><div class="grid">${metric('Cash balance',fmt(state.cash),'Converted display value')}${metric('Lifetime revenue',fmt(state.stats.revenue),'Converted display value')}${metric('Lifetime costs',fmt(state.stats.cost),'Converted display value')}</div><small class="sub">Exchange rates are illustrative game rates. All underlying accounting remains in USD; this setting changes display conversion only.</small></div>
+ <div class="section card"><div class="sectionhead"><h2>Marketing portfolio</h2><span>Monthly spend</span></div>
+ <div class="formgrid"><div class="field"><label>Brand campaigns · monthly budget (USD)</label><input id="ae130Brand" type="number" min="0" max="5000000" value="${m.brand}"></div><div class="field"><label>Digital acquisition · monthly budget (USD)</label><input id="ae130Digital" type="number" min="0" max="5000000" value="${m.digital}"></div><div class="field"><label>Route launch campaigns · monthly budget (USD)</label><input id="ae130Route" type="number" min="0" max="5000000" value="${m.route}"></div></div>
+ <div class="notice">Brand activity improves reputation gradually; digital and route campaigns are modelled as modest demand modifiers. Spending is charged when you apply the monthly plan.</div><button class="btn primary" onclick="ae130ApplyMarketing()">Apply marketing plan</button></div>
+ <div class="section card"><div class="sectionhead"><h2>Loyalty programme</h2><span>${l.enabled?'Active':'Paused'}</span></div>
+ <div class="row"><div><b>Programme status</b><small>Earn points on eligible passenger revenue</small></div><button class="btn ${l.enabled?'danger':'good'}" onclick="ae130ToggleLoyalty()">${l.enabled?'Pause':'Activate'}</button></div>
+ <div class="formgrid"><div class="field"><label>Points per USD of eligible spend</label><input id="ae130Earn" type="number" min="0" max="10" step=".1" value="${l.earnRate}"></div><div class="field"><label>Enrolled members</label><input value="${l.members}" disabled></div></div>
+ <div class="row"><div><b>Points issued</b><small>Lifetime loyalty points</small></div><b>${num(l.pointsIssued)}</b></div>
+ ${l.tiers.map(t=>`<div class="row"><div><b>${t.name}</b><small>${num(t.threshold)} lifetime points · ${t.multiplier.toFixed(1)}× earning multiplier</small></div></div>`).join('')}
+ <button class="btn primary" onclick="ae130SaveLoyalty()">Save loyalty settings</button></div>
+ <div class="section card"><div class="sectionhead"><h2>Passenger simulation controls</h2><span>Demand model</span></div><div class="grid">${metric('Marketing demand index',`${Math.round(ae130DemandFactor()*100)}%`,'Relative to baseline')}${metric('Brand reputation',`${Math.round(state.rep)}/100`,'Existing service reputation')}${metric('Loyalty members',num(l.members),'Illustrative programme population')}</div><p class="sub">Passenger demand is influenced by fares, route frequency, brand reputation and the marketing/loyalty settings. The new factors are modelled as planning multipliers rather than individual named passenger agents.</p></div>`;
+}
+function ae130DemandFactor(){
+ const m=state.marketing||{brand:0,digital:0,route:0};
+ return Math.min(1.28,1+(m.brand||0)/1800000+(m.digital||0)/2500000+(m.route||0)/4000000+(state.loyalty?.enabled?.035:0));
+}
+function ae130SetCurrency(c){state.fx.currency=c;save();render()}
+function ae130ApplyMarketing(){
+ const m={brand:Math.max(0,Number($('#ae130Brand').value)||0),digital:Math.max(0,Number($('#ae130Digital').value)||0),route:Math.max(0,Number($('#ae130Route').value)||0)};
+ const spend=m.brand+m.digital+m.route;
+ if(state.cash<spend)return toast(`Insufficient cash for the monthly marketing plan (${money(spend)}).`);
+ state.cash-=spend;state.marketing=m;state.rep=Math.min(100,state.rep+m.brand/1000000);
+ log(`Marketing plan funded: ${money(spend)} monthly spend across brand, digital and route campaigns.`,'good');
+ save();render();toast('Marketing plan applied');
+}
+function ae130ToggleLoyalty(){state.loyalty.enabled=!state.loyalty.enabled;save();render()}
+function ae130SaveLoyalty(){state.loyalty.earnRate=Math.max(0,Math.min(10,Number($('#ae130Earn').value)||0));save();render();toast('Loyalty settings saved')}
+function ae130MarketPage(v){
+ ae130Init();
+ const rows=state.usedMarket.filter(x=>x.available).map(x=>{const t=type(x.type);const price=x.price;return `<div class="card section"><div class="row"><div><b>${esc(t.name)}</b><small>${x.age} years old · ${Math.round(x.condition)}% condition · ${num(x.cycles)} cycles</small></div><b>${money(price)}</b></div><div class="grid">${metric('Seats',t.seats,'Catalogue capacity')}${metric('Range',num(t.range)+' km','Nominal range')}${metric('Engine',engineOptions(t.id)[0][0],'Market configuration')}</div><button class="btn primary" onclick="ae130BuyUsed('${x.id}')">Acquire used aircraft</button></div>`}).join('');
+ v.innerHTML=head('FLEET PROCUREMENT','Aircraft market','Compare new-production orders with pre-owned aircraft offered by a simplified second-hand market.')+
+ `<div class="actions"><button class="btn primary" onclick="openBuyModal()">＋ New aircraft · purchase or lease</button></div>
+ <div class="section card"><div class="sectionhead"><h2>Pre-owned market</h2><span>${state.usedMarket.filter(x=>x.available).length} listings</span></div>${rows||'<div class="empty">No aircraft currently listed.</div>'}</div>
+ <div class="section card"><div class="sectionhead"><h2>New aircraft orders</h2><span>${(state.orders||[]).filter(o=>o.status!=='Delivered').length} pending</span></div>${(state.orders||[]).map(o=>`<div class="row"><div><b>${esc(type(o.type)?.name||o.type)} × ${o.quantity}</b><small>${o.lease?'Operating lease':'Purchase'} · ${o.status} · ${o.deliveryDays||0} days remaining</small></div><b>${money(o.deposit||0)}</b></div>`).join('')||'<div class="empty">No active orders.</div>'}</div>
+ <div class="notice">Used-market prices and availability are simulated. Aircraft condition and age are stored on acquisition; pre-purchase inspection and maintenance checks are represented by a condition discount, not a full records audit.</div>`;
+}
+function ae130BuyUsed(id){
+ const x=state.usedMarket.find(y=>y.id===id&&y.available),t=x&&type(x.type);if(!x||!t)return toast('This market listing is no longer available.');
+ const price=x.price;if(state.cash<price)return toast(`Insufficient cash. Required: ${money(price)}`);
+ state.cash-=price;
+ const n=state.aircraft.reduce((m,a)=>Math.max(m,Number(String(a.id).match(/(\d+)$/)?.[1]||0)),0)+1;
+ const reg=`${state.code}-${String(n).padStart(3,'0')}`;
+ state.aircraft.push({id:reg,type:t.id,name:reg,status:'Available',age:x.age,hours:x.age*1200,cycles:x.cycles,maint:0,condition:x.condition,config:{eco:Math.max(0,t.seats-12),biz:Math.min(12,t.seats),first:0},lease:false,base:state.base,location:state.base,delivery:0,engine:engineOptions(t.id)[0][0],components:{engine:x.condition,apu:x.condition,landingGear:x.condition,airframe:x.condition},maintenanceDue:{line:0,a:0,c:0}});
+ x.available=false;log(`Acquired used ${t.name} ${reg} for ${money(price)}; ${x.age} years old at ${Math.round(x.condition)}% condition.`,'good');
+ save();render();toast('Used aircraft acquired');
+}
+function ae130FlightPage(v){ae130SchedulePage(v)}
+function ae130FleetButton(){
+ const actions=document.querySelector('#view .actions');
+ if(actions&&!actions.querySelector('[data-ae130-schedule]')){
+  const b=document.createElement('button');b.className='btn';b.dataset.ae130Schedule='1';b.textContent='Flight-leg scheduler';b.onclick=()=>go('legs');actions.appendChild(b);
+ }
+}
+const ae130BaseRender=render;
+render=function(){
+ ae130Init();
+ if(!state.setup){setupScreen();return}
+ if(tab==='legs'||tab==='market'||tab==='commercial'){
+  $('#app').innerHTML=shell();const v=$('#view');
+  if(tab==='legs')ae130FlightPage(v);else if(tab==='market')ae130MarketPage(v);else ae130CommercialPage(v);
+  return;
+ }
+ ae130BaseRender();
+ if(tab==='fleet')ae130FleetButton();
+};
+const ae130BaseShell=shell;
+shell=function(){
+ return ae130BaseShell().replace('</nav>',`<button class="tab ${tab==='legs'?'active':''}" onclick="go('legs')"><span class="ico">◷</span>Legs</button><button class="tab ${tab==='market'?'active':''}" onclick="go('market')"><span class="ico">▣</span>Market</button><button class="tab ${tab==='commercial'?'active':''}" onclick="go('commercial')"><span class="ico">♙</span>Commercial</button></nav>`);
 };
 
 </script></body></html>
