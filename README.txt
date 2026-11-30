@@ -43,3 +43,10 @@ v0.13.7
 - Protected connections store references to the exact inbound and outbound scheduled legs.
 - Aircraft seven-day timeline now reflects individual leg schedules when present, rather than auto-generating both directions from a route.
 - Connection Builder no longer creates a separate onward route or a competing schedule.
+
+v0.13.8
+- Removed the weekly rotation editor and automatic route-level schedule distribution from the user workflow. The Legs page is the only flight scheduling editor.
+- Route frequency is no longer capped at 21; individual flight legs are counted and displayed from the Legs schedule. Multiple individual flights can be scheduled on the same route.
+- Fixed Copy selected day to all seven days: validation no longer sees a copied leg as conflicting with itself, and all seven days are checked before saving.
+- Added drag and drop on the Legs page: move a flight to another weekday or drop it on another flight in the same day to swap their departure order. Aircraft position and turnaround checks run before changes are saved.
+- Bumped the offline service-worker cache to v0.13.8.
