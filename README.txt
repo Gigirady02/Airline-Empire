@@ -76,3 +76,11 @@ VERSION 0.14.1 — FLIGHT OPERATION & REVENUE FIX
 - Manually confirming a flight as Departed or Arrived now records it as operated and posts passenger revenue and operating cost.
 - Flight accounting is idempotent per flight and operating date, preventing duplicate revenue when the day is processed afterwards.
 - Route lookup falls back to matching the leg's airport pair when imported schedules have a missing or stale route ID.
+
+v0.14.2 — Passenger booking forecast fix
+- Fixed passenger demand generation for individual scheduled flight legs.
+- Aircraft capacity now falls back to the certified type capacity when a saved cabin configuration has no valid seat mix.
+- Flight demand no longer collapses to zero solely because a route record cannot be matched; a fallback fare model is used.
+- Added a minimum baseline load factor so scheduled flights generate a plausible passenger forecast even on thin or newly opened markets.
+- Passenger booking desk now shows the expected passenger count before the flight operates; manual confirmed bookings remain an override.
+- Offline cache updated to v0142.
